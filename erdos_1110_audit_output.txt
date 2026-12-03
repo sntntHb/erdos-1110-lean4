@@ -5,5 +5,5 @@ STATIC_SCAN_OK (0 forbidden tokens)
 COMPILE_EXIT_CODE=0
 
 === 3. AXIOM AUDIT (Lean.collectAxioms) ===
-AXIOMS_OK decls=217 allowed=[propext, Classical.choice, Quot.sound]
+AXIOMS_OK decls=420 allowed=[propext, Classical.choice, Quot.sound]
 AUDIT_EXIT_CODE=0

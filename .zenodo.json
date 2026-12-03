@@ -1,12 +1,13 @@
 {
-  "title": "Erdős Problem #1110 in Lean 4: Unconditional Reduction to Three Pairs (5,2), (9,2), (5,3), Erdős–Lewin Non-Representability, and Universal 2D Frobenius Theorem",
+  "title": "Erdős Problem #1110 in Lean 4: Complete Unconditional Resolution via q-Adic Antichain Descent and Euler-Totient Modular Power-Ratio Density",
   "upload_type": "software",
+  "version": "2.0.0",
   "creators": [
     {
       "name": "Takeyama, Keito"
     }
   ],
-  "description": "Standalone Mathlib-only Lean 4 (v4.33.1) formalization v1.1.0 (zero sorry, zero warnings, zero native_decide, standard axioms [propext, Classical.choice, Quot.sound] only, 217 audited declarations) proving erdos_1110_except_three_pairs (closing all coprime 2 <= q < p except (3,2) and (5,2), (9,2), (5,3), matching Yu-Chen 2022), erdos_lewin_infinite_nonrep, and the Universal 2D Frobenius Theorem (not_semigroupSum_outside_lowerSet, L-strip localization, generalized BMS 1998 Theorem 2, and uniform non-representability of p*q-p-q and p*q^2-p-q^2). Pairwise-coprime infinite non-representability for (5,2), (9,2), (5,3) remains OPEN in v1.1.0.",
+  "description": "Complete unconditional Mathlib-only Lean 4 (v4.33.1) formalization v2.0.0 (3,211 lines, zero sorry, zero warnings, zero native_decide, standard axioms [propext, Classical.choice, Quot.sound] only, 420 audited declarations) proving the full erdos_1110 theorem for ALL coprime 2 <= q < p with (p, q) != (3, 2), closing (5, 2), (9, 2), and (5, 3) via q-adic antichain descent on sharp power-ratio windows and Euler-totient pigeonhole modular power-ratio density.",
   "keywords": [
     "Erdos Problem 1110",
     "d-complete sequences",

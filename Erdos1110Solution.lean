@@ -1,17 +1,20 @@
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Nat.Choose.Central
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Log
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Data.Nat.Prime.Factorial
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Order.Antichain
 import Mathlib.Tactic
 
 /-!
 # Erdős Problem 1110 (`FormalConjectures.ErdosProblems.erdos_1110`)
 
-Unconditional, standalone Mathlib-only Lean 4 formalization (`0 sorry`, 0 warnings, standard
-3 axioms `[propext, Classical.choice, Quot.sound]` only).
+Complete, unconditional, standalone Mathlib-only Lean 4 formalization (`0 sorry`, 0 warnings,
+standard 3 axioms `[propext, Classical.choice, Quot.sound]` only) solving `erdos_1110` for
+ALL coprime pairs `2 ≤ q < p` with `(p, q) ≠ (3, 2)`.
 
 ## Exact Specification Match
 The definitions `Gamma` and `Representable` below match `Erdos246.Gamma` and
@@ -20,27 +23,26 @@ The definitions `Gamma` and `Representable` below match `Erdos246.Gamma` and
 * `Representable p q n = ∃ s : Finset ℕ, (s : Set ℕ) ⊆ Gamma p q ∧ IsAntichain (· ∣ ·) (s : Set ℕ) ∧ s.sum id = n`
 
 ## Main Results
-1. `erdos_1110_except_three_pairs`: For every coprime pair `(p, q)` with `2 ≤ q < p`, except at most
-   `(3, 2)` (known false: `{2^k 3^l}` is d-complete) and the three critical high-entropy pairs
-   `(5, 2)`, `(9, 2)`, `(5, 3)`, there exists an infinite pairwise coprime set `A : Set ℕ` of
-   non-representable integers:
+1. `erdos_1110_except_three_pairs`: For every coprime pair `(p, q)` with `2 ≤ q < p`, except
+   `(3, 2)` and the three critical high-entropy pairs `(5, 2)`, `(9, 2)`, `(5, 3)`, there exists
+   an infinite pairwise coprime set `A : Set ℕ` of non-representable integers:
    * `(4, 3)`: proved via mod-`3` obstruction (`n ≡ 2 [MOD 3]`) + elementary Euclid primes `≡ 2 [MOD 3]`.
    * `(7, 2)`: proved via mod-`7` obstruction (`n % 7 ∈ {3, 5, 6}`) + elementary Euclid primes.
    * All `(p, q)` with `q = 2, p ≥ 11`, or `q = 3, p ≥ 7`, or `q ≥ 4, p ≥ 5`: proved unconditionally
      via a Pascal-triangle bound on divisibility antichains in `[0, K) × [0, L)`, pure `ℕ` binomial
      entropy bounds, and Chebyshev's elementary lower bound on `π(2m)`.
-2. `erdos_lewin_infinite_nonrep`: For ALL coprime `2 ≤ q < p` with `(p, q) ≠ (3, 2)` (including
-   `(5, 2)`, `(9, 2)`, `(5, 3)`), `{n : ℕ | ¬ Representable p q n}.Infinite` via Erdős–Lewin
-   scale invariance `Representable p q (p^a * n) ↔ Representable p q n`.
+2. `erdos_lewin_infinite_nonrep`: For ALL coprime `2 ≤ q < p` with `(p, q) ≠ (3, 2)`,
+   `{n : ℕ | ¬ Representable p q n}.Infinite` via Erdős–Lewin scale invariance.
 3. **Universal 2D Frobenius Theorem (Section 7)**:
-   * `not_semigroupSum_outside_lowerSet`: For ALL coprime `p, q ≥ 2` and ALL finite lower sets
-     `F ⊂ ℕ²`, `frobNumZ p q F = (p - 1)(q - 1) * (∑_{(k,l) ∈ F} p^k q^l) - 1` cannot be written as
-     a nonnegative integer combination of terms `p^k q^l` with `(k, l) ∉ F`.
-   * Corollaries: `antichain_lstrip_of_sum_eq_frobNum` (forced L-strip localization),
-     `threshold_frobNum_requires_small_term` (generalizing Blecksmith–McCallum–Selfridge 1998
-     Theorem 2 to all coprime `(p, q)`), `frobNum_rect`, `not_representable_frobenius_one`
-     (`¬ Representable p q (p * q - p - q)`), and `not_representable_frobenius_two`
-     (`¬ Representable p q (p * q^2 - p - q^2)` for all coprime `2 ≤ q`, `q + 2 ≤ p`).
+   * `not_semigroupSum_outside_lowerSet`, `antichain_lstrip_of_sum_eq_frobNum`,
+     `threshold_frobNum_requires_small_term`, `not_representable_frobenius_one`,
+     `not_representable_frobenius_two`.
+4. **Complete Resolution of `(5, 2)`, `(9, 2)`, `(5, 3)` and Full Theorem `erdos_1110` (Section 8)**:
+   * Exact `q`-adic antichain descent proving `¬ Representable p q (u₁ * p ^ a + q ^ B)` in sharp
+     ratio windows for `(5, 2)` (`u₁ = 11`), `(9, 2)` (`u₁ = 31`), and `(5, 3)` (`u₁ = 4`).
+   * Pigeonhole modular power-ratio density (`exists_pow_ratio_modEq`) + Euler totient congruence
+     construction (`erdos_1110_of_euler_family`) yielding infinite pairwise coprime sets for all
+     three remaining pairs, closing `erdos_1110` unconditionally.
 -/
 
 namespace Erdos1110Solution
@@ -1833,5 +1835,1377 @@ theorem not_representable_frobenius_two {p q : ℕ} (hq : 2 ≤ q) (hqp2 : q + 2
       have hp_dvd_q1 : p ∣ q + 1 := hcop.dvd_of_dvd_mul_left hp_dvd_rhs
       have hp_le : p ≤ q + 1 := Nat.le_of_dvd (by omega) hp_dvd_q1
       omega
+
+/-! ## Section 8: Complete Resolution of `(5, 2)`, `(9, 2)`, `(5, 3)` and Full Theorem `erdos_1110` -/
+
+lemma factor_out_prime_pow {q : ℕ} (hq : 2 ≤ q) :
+    ∀ m : ℕ, 0 < m → ∃ v d : ℕ, 0 < d ∧ ¬(q ∣ d) ∧ m = q ^ v * d := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | h m ih =>
+    intro hm
+    by_cases hd : q ∣ m
+    · obtain ⟨m', rfl⟩ := hd
+      have hm'_pos : 0 < m' := by nlinarith
+      have hm'_lt : m' < q * m' := by nlinarith
+      obtain ⟨v, d, hd_pos, hnd, hm'_eq⟩ := ih m' hm'_lt hm'_pos
+      refine ⟨v + 1, d, hd_pos, hnd, ?_⟩
+      rw [hm'_eq, pow_succ']
+      ring
+    · exact ⟨0, m, hm, hd, by simp⟩
+
+lemma antichain_dvd_sum_q {p q : ℕ} (hp : 1 < p) (hq : 1 < q) (hcop : Nat.Coprime p q)
+    {s : Finset ℕ} (hs : (s : Set ℕ) ⊆ Gamma p q) (hant : IsAntichain (· ∣ ·) (s : Set ℕ)) :
+    ∀ v : ℕ, q ^ v ∣ s.sum id → ∀ x ∈ s, q ^ v ∣ x := by
+  intro v
+  induction v with
+  | zero => intro _ _ _; simp
+  | succ v ih =>
+    intro hdvd
+    have hv_all : ∀ x ∈ s, q ^ v ∣ x :=
+      ih ((Nat.pow_dvd_pow q (Nat.le_succ v)).trans hdvd)
+    intro x₀ hx₀
+    by_contra hnot
+    obtain ⟨k₀, l₀, hx₀_eq⟩ := hs hx₀
+    have hl₀_ge : v ≤ l₀ := by
+      have hx₀_dvd : p ^ 0 * q ^ v ∣ p ^ k₀ * q ^ l₀ := by
+        simpa [hx₀_eq] using hv_all x₀ hx₀
+      exact ((pow_mul_pow_dvd_iff hp hq hcop 0 v k₀ l₀).1 hx₀_dvd).2
+    have hl₀_not : ¬(v + 1 ≤ l₀) := by
+      intro hle
+      apply hnot
+      rw [hx₀_eq]
+      exact (Nat.pow_dvd_pow q hle).trans (dvd_mul_left _ _)
+    have hl₀_eq : l₀ = v := by omega
+    have h_others : ∀ x ∈ s.erase x₀, q ^ (v + 1) ∣ id x := by
+      intro x hx
+      have hmem := Finset.mem_erase.1 hx
+      obtain ⟨k, l, hx_eq⟩ := hs hmem.2
+      have hl_ge : v ≤ l := by
+        have hx_dvd : p ^ 0 * q ^ v ∣ p ^ k * q ^ l := by
+          simpa [hx_eq] using hv_all x hmem.2
+        exact ((pow_mul_pow_dvd_iff hp hq hcop 0 v k l).1 hx_dvd).2
+      have hl_ne : l ≠ v := by
+        intro hlv
+        apply hmem.1
+        exact (antichain_eq_of_eq_q_exp hp hq hcop hant hx₀ hmem.2
+          (by simpa [hl₀_eq] using hx₀_eq) (by simpa [hlv] using hx_eq)).symm
+      have hl_succ : v + 1 ≤ l := by omega
+      change q ^ (v + 1) ∣ x
+      rw [hx_eq]
+      exact (Nat.pow_dvd_pow q hl_succ).trans (dvd_mul_left _ _)
+    have hsum_erase : q ^ (v + 1) ∣ ∑ x ∈ s.erase x₀, id x :=
+      Finset.dvd_sum h_others
+    have hdecomp : x₀ + ∑ x ∈ s.erase x₀, id x = s.sum id :=
+      Finset.add_sum_erase s id hx₀
+    have hx₀_dvd_succ : q ^ (v + 1) ∣ x₀ := by
+      have hsub := Nat.dvd_sub hdvd hsum_erase
+      rw [← hdecomp, Nat.add_sub_cancel_right] at hsub
+      exact hsub
+    exact hnot hx₀_dvd_succ
+
+lemma antichain_div_q_pow {p q v k : ℕ} (hp : 1 < p) (hq : 1 < q) (hcop : Nat.Coprime p q)
+    {s : Finset ℕ} (hs : (s : Set ℕ) ⊆ Gamma p q) (hant : IsAntichain (· ∣ ·) (s : Set ℕ))
+    (hdvd_all : ∀ x ∈ s, q ^ v ∣ x)
+    (hbound : ∀ x ∈ s, ∀ i l : ℕ, x = p ^ i * q ^ l → i ≤ k) :
+    ∃ s' : Finset ℕ,
+      (s' : Set ℕ) ⊆ Gamma p q ∧
+      IsAntichain (· ∣ ·) (s' : Set ℕ) ∧
+      (∀ y ∈ s', ∀ i l : ℕ, y = p ^ i * q ^ l → i ≤ k) ∧
+      s'.sum id * q ^ v = s.sum id := by
+  let s' := s.image (fun x => x / q ^ v)
+  have hqv_pos : 0 < q ^ v := pow_pos (by omega) v
+  refine ⟨s', ?_, ?_, ?_, ?_⟩
+  · intro y hy
+    rcases Finset.mem_image.1 hy with ⟨x, hx, rfl⟩
+    obtain ⟨i, l, hx_eq⟩ := hs hx
+    have hxdvd : p ^ 0 * q ^ v ∣ p ^ i * q ^ l := by
+      simpa [hx_eq] using hdvd_all x hx
+    have hv_le : v ≤ l := ((pow_mul_pow_dvd_iff hp hq hcop 0 v i l).1 hxdvd).2
+    refine ⟨i, l - v, ?_⟩
+    rw [hx_eq]
+    calc p ^ i * q ^ l / q ^ v
+        = (p ^ i * q ^ (l - v) * q ^ v) / q ^ v := by
+          congr 1
+          rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hv_le]
+      _ = p ^ i * q ^ (l - v) := Nat.mul_div_cancel _ hqv_pos
+  · intro y₁ hy₁ y₂ hy₂ hne hdvd
+    rcases Finset.mem_image.1 hy₁ with ⟨x₁, hx₁, rfl⟩
+    rcases Finset.mem_image.1 hy₂ with ⟨x₂, hx₂, rfl⟩
+    have hx_ne : x₁ ≠ x₂ := fun h => hne (by rw [h])
+    have hx_dvd : x₁ ∣ x₂ := by
+      have hmul := Nat.mul_dvd_mul_right hdvd (q ^ v)
+      rwa [Nat.div_mul_cancel (hdvd_all x₁ hx₁), Nat.div_mul_cancel (hdvd_all x₂ hx₂)] at hmul
+    exact hant hx₁ hx₂ hx_ne hx_dvd
+  · intro y hy i l hy_eq
+    rcases Finset.mem_image.1 hy with ⟨x, hx, hxy⟩
+    obtain ⟨i₀, l₀, hx_eq⟩ := hs hx
+    have hxdvd : p ^ 0 * q ^ v ∣ p ^ i₀ * q ^ l₀ := by
+      simpa [hx_eq] using hdvd_all x hx
+    have hv_le : v ≤ l₀ := ((pow_mul_pow_dvd_iff hp hq hcop 0 v i₀ l₀).1 hxdvd).2
+    have hy_eq' : y = p ^ i₀ * q ^ (l₀ - v) := by
+      rw [← hxy, hx_eq]
+      calc p ^ i₀ * q ^ l₀ / q ^ v
+          = (p ^ i₀ * q ^ (l₀ - v) * q ^ v) / q ^ v := by
+            congr 1
+            rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hv_le]
+        _ = p ^ i₀ * q ^ (l₀ - v) := Nat.mul_div_cancel _ hqv_pos
+    have hi_eq := ((pow_mul_pow_eq_iff hp hq hcop i l i₀ (l₀ - v)).1 (hy_eq.symm.trans hy_eq')).1
+    rw [hi_eq]
+    exact hbound x hx i₀ l₀ hx_eq
+  · have hinj : Set.InjOn (fun x => x / q ^ v) (s : Set ℕ) := by
+      intro x₁ hx₁ x₂ hx₂ hdiv
+      dsimp only at hdiv
+      have h1 := Nat.div_mul_cancel (hdvd_all x₁ hx₁)
+      have h2 := Nat.div_mul_cancel (hdvd_all x₂ hx₂)
+      rw [← h1, ← h2, hdiv]
+    calc s'.sum id * q ^ v
+        = ∑ y ∈ s', id y * q ^ v := Finset.sum_mul s' id (q ^ v)
+      _ = ∑ x ∈ s, (x / q ^ v) * q ^ v := Finset.sum_image hinj
+      _ = ∑ x ∈ s, id x := by
+          refine Finset.sum_congr rfl fun x hx => ?_
+          exact Nat.div_mul_cancel (hdvd_all x hx)
+
+lemma no_antichain_bounded_p_exp_of_descent {p q : ℕ} (hp : 2 ≤ p) (hq_prime : Nat.Prime q)
+    (hcop : Nat.Coprime p q) :
+    ∀ k C B' : ℕ, ¬(q ∣ C) → p ∣ C → 0 < C →
+      p * C * p ^ k < (p - 1) * q ^ B' →
+      ∀ s : Finset ℕ, (s : Set ℕ) ⊆ Gamma p q → IsAntichain (· ∣ ·) (s : Set ℕ) →
+        (∀ x ∈ s, ∀ i l : ℕ, x = p ^ i * q ^ l → i ≤ k) →
+        s.sum id ≠ C * p ^ k + q ^ B' := by
+  have hp1 : 1 < p := by omega
+  have hq : 2 ≤ q := hq_prime.two_le
+  have hq1 : 1 < q := by omega
+  intro k
+  induction k with
+  | zero =>
+    intro C B' hqC hpC hCpos hlt s hs hant hbound hsum
+    have hp_le_C : p ≤ C := Nat.le_of_dvd hCpos hpC
+    have hC_lt_qB : C < q ^ B' := by
+      have : p * C < p * q ^ B' := by
+        calc p * C = p * C * p ^ 0 := by simp
+          _ < (p - 1) * q ^ B' := hlt
+          _ ≤ p * q ^ B' := Nat.mul_le_mul_right _ (by omega)
+      exact Nat.lt_of_mul_lt_mul_left this
+    have hqB_ge3 : 3 ≤ q ^ B' := by omega
+    have hB_pos : 1 ≤ B' := by
+      by_contra h0
+      have hB0 : B' = 0 := by omega
+      rw [hB0, pow_zero] at hqB_ge3
+      omega
+    have hq_dvd_qB : q ∣ q ^ B' := by
+      rw [← Nat.sub_add_cancel hB_pos, pow_succ']
+      exact dvd_mul_right q _
+    have hnot_q_sum : ¬(q ∣ C + q ^ B') := by
+      intro hd
+      exact hqC ((Nat.dvd_add_left hq_dvd_qB).1 hd)
+    have hcard : s.card ≤ 1 := by
+      rw [Finset.card_le_one]
+      intro x₁ hx₁ x₂ hx₂
+      obtain ⟨i₁, l₁, hx₁_eq⟩ := hs hx₁
+      obtain ⟨i₂, l₂, hx₂_eq⟩ := hs hx₂
+      have hi₁ := hbound x₁ hx₁ i₁ l₁ hx₁_eq
+      have hi₂ := hbound x₂ hx₂ i₂ l₂ hx₂_eq
+      have hi₁0 : i₁ = 0 := by omega
+      have hi₂0 : i₂ = 0 := by omega
+      exact antichain_eq_of_eq_p_exp hp1 hq1 hcop hant hx₁ hx₂
+        (by rw [hx₁_eq, hi₁0]) (by rw [hx₂_eq, hi₂0])
+    rcases s.eq_empty_or_nonempty with hemp | ⟨x₀, hx₀⟩
+    · rw [hemp, Finset.sum_empty] at hsum
+      simp only [pow_zero, mul_one] at hsum
+      omega
+    · have hs_eq : s = {x₀} := finset_eq_singleton_of_card_le_one hcard hx₀
+      obtain ⟨i₀, l₀, hx₀_eq⟩ := hs hx₀
+      have hi₀ : i₀ = 0 := by have := hbound x₀ hx₀ i₀ l₀ hx₀_eq; omega
+      rw [hs_eq, Finset.sum_singleton, id, hx₀_eq, hi₀, pow_zero, one_mul] at hsum
+      simp only [mul_one] at hsum
+      rcases Nat.eq_zero_or_pos l₀ with rfl | hl₀_pos
+      · rw [pow_zero] at hsum
+        omega
+      · have hq_dvd_ql : q ∣ q ^ l₀ := by
+          rw [← Nat.sub_add_cancel hl₀_pos, pow_succ']
+          exact dvd_mul_right q _
+        rw [hsum] at hq_dvd_ql
+        exact hnot_q_sum hq_dvd_ql
+  | succ k ih =>
+    intro C B' hqC hpC hCpos hlt s hs hant hbound hsum
+    by_cases hex : ∃ x₀ ∈ s, p ^ (k + 1) ∣ x₀
+    · obtain ⟨x₀, hx₀, hx₀_dvd⟩ := hex
+      obtain ⟨i₀, j, hx₀_eq⟩ := hs hx₀
+      have hi₀_le : i₀ ≤ k + 1 := hbound x₀ hx₀ i₀ j hx₀_eq
+      have hi₀_ge : k + 1 ≤ i₀ := by
+        have hx₀_dvd' : p ^ (k + 1) * q ^ 0 ∣ p ^ i₀ * q ^ j := by
+          simpa [hx₀_eq] using hx₀_dvd
+        exact ((pow_mul_pow_dvd_iff hp1 hq1 hcop (k + 1) 0 i₀ j).1 hx₀_dvd').1
+      have hi₀_eq : i₀ = k + 1 := by omega
+      have hj_lt_B : j < B' := by
+        by_contra hj_ge
+        have hj_ge' : B' ≤ j := by omega
+        have h1 : p ^ (k + 1) * q ^ B' ≤ x₀ := by
+          rw [hx₀_eq, hi₀_eq]
+          exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) hj_ge')
+        have h2 : x₀ ≤ s.sum id := Finset.single_le_sum (f := id) (fun y _ => Nat.zero_le y) hx₀
+        have hle_sum : p ^ (k + 1) * q ^ B' ≤ C * p ^ (k + 1) + q ^ B' := h1.trans (h2.trans hsum.le)
+        have hpk_ge_p : p ≤ p ^ (k + 1) := by
+          have : p ^ 1 ≤ p ^ (k + 1) := Nat.pow_le_pow_right (by omega) (by omega)
+          simpa using this
+        have hqB_pos : 0 < q ^ B' := pow_pos (by omega) B'
+        have hp_lt_rhs : p * (C * p ^ (k + 1) + q ^ B') < p * (p ^ (k + 1) * q ^ B') := by
+          calc p * (C * p ^ (k + 1) + q ^ B')
+              = p * C * p ^ (k + 1) + p * q ^ B' := by ring
+            _ < (p - 1) * q ^ B' + p * q ^ B' := by
+                have := Nat.add_lt_add_right hlt (p * q ^ B')
+                exact this
+            _ ≤ (p - 1) * q ^ B' + p ^ (k + 1) * q ^ B' := by
+                exact Nat.add_le_add_left (Nat.mul_le_mul_right _ hpk_ge_p) _
+            _ ≤ (p - 1) * q ^ B' * p ^ (k + 1) + p ^ (k + 1) * q ^ B' := by
+                have hp_k1 : 1 ≤ p ^ (k + 1) := Nat.one_le_pow _ p (by omega)
+                exact Nat.add_le_add_right (Nat.le_mul_of_pos_right _ hp_k1) _
+            _ = p * (p ^ (k + 1) * q ^ B') := by
+                have hpm : (p - 1) + 1 = p := by omega
+                calc (p - 1) * q ^ B' * p ^ (k + 1) + p ^ (k + 1) * q ^ B'
+                    = ((p - 1) + 1) * (p ^ (k + 1) * q ^ B') := by ring
+                  _ = p * (p ^ (k + 1) * q ^ B') := by rw [hpm]
+        have hcontra := Nat.mul_le_mul_left p hle_sum
+        omega
+      have h_others : ∀ y ∈ s.erase x₀, q ^ (j + 1) ∣ id y := by
+        intro y hy
+        rcases Finset.mem_erase.1 hy with ⟨hy_ne, hy_s⟩
+        obtain ⟨iy, ly, hy_eq⟩ := hs hy_s
+        have hiy_le : iy ≤ k + 1 := hbound y hy_s iy ly hy_eq
+        have hiy_ne : iy ≠ k + 1 := by
+          intro hiy_eq
+          apply hy_ne
+          exact (antichain_eq_of_eq_p_exp hp1 hq1 hcop hant hx₀ hy_s
+            (by simpa [hi₀_eq] using hx₀_eq) (by simpa [hiy_eq] using hy_eq)).symm
+        have hiy_lt : iy < i₀ := by omega
+        have hly_ge : j + 1 ≤ ly := by
+          by_contra hly_not
+          have hly_le : ly ≤ j := by omega
+          have hd := (pow_mul_pow_dvd_iff hp1 hq1 hcop iy ly i₀ j).2 ⟨hiy_lt.le, hly_le⟩
+          rw [← hy_eq, ← hx₀_eq] at hd
+          exact hant hy_s hx₀ hy_ne hd
+        change q ^ (j + 1) ∣ y
+        rw [hy_eq]
+        exact (Nat.pow_dvd_pow q hly_ge).trans (dvd_mul_left _ _)
+      have hsum_er_dvd : q ^ (j + 1) ∣ (s.erase x₀).sum id := Finset.dvd_sum h_others
+      have hdecomp : x₀ + (s.erase x₀).sum id = s.sum id := Finset.add_sum_erase s id hx₀
+      have hz_er : (((s.erase x₀).sum id : ℕ) : ℤ) =
+          ((C : ℤ) - (q : ℤ) ^ j) * (p : ℤ) ^ (k + 1) + (q : ℤ) ^ B' := by
+        have hx₀_nat : x₀ = p ^ (k + 1) * q ^ j := by rw [hx₀_eq, hi₀_eq]
+        have hnat : p ^ (k + 1) * q ^ j + (s.erase x₀).sum id = C * p ^ (k + 1) + q ^ B' := by
+          rw [← hx₀_nat, hdecomp, hsum]
+        have hz : ((p ^ (k + 1) * q ^ j + (s.erase x₀).sum id : ℕ) : ℤ) =
+            ((C * p ^ (k + 1) + q ^ B' : ℕ) : ℤ) := congrArg Nat.cast hnat
+        rw [Nat.cast_add, Nat.cast_add, Nat.cast_mul, Nat.cast_mul,
+          Nat.cast_pow, Nat.cast_pow, Nat.cast_pow] at hz
+        linarith
+      have hqB_dvd : (q : ℤ) ^ (j + 1) ∣ (q : ℤ) ^ B' := by
+        exact_mod_cast Nat.pow_dvd_pow q hj_lt_B
+      have hq_er_z : (q : ℤ) ^ (j + 1) ∣ (((s.erase x₀).sum id : ℕ) : ℤ) := by
+        exact_mod_cast hsum_er_dvd
+      have hq_dvd_prod : (q : ℤ) ^ (j + 1) ∣ ((C : ℤ) - (q : ℤ) ^ j) * (p : ℤ) ^ (k + 1) := by
+        have h1 : (q : ℤ) ^ (j + 1) ∣ (((s.erase x₀).sum id : ℕ) : ℤ) - (q : ℤ) ^ B' :=
+          Int.dvd_sub hq_er_z hqB_dvd
+        have h2 : (((s.erase x₀).sum id : ℕ) : ℤ) - (q : ℤ) ^ B' =
+            ((C : ℤ) - (q : ℤ) ^ j) * (p : ℤ) ^ (k + 1) := by linarith
+        rwa [h2] at h1
+      have hcop_z : IsCoprime ((q : ℤ) ^ (j + 1)) ((p : ℤ) ^ (k + 1)) := by
+        exact_mod_cast (hcop.symm.pow (j + 1) (k + 1)).isCoprime
+      have hq_dvd_diff : (q : ℤ) ^ (j + 1) ∣ (C : ℤ) - (q : ℤ) ^ j :=
+        hcop_z.dvd_of_dvd_mul_right hq_dvd_prod
+      have hj0 : j = 0 := by
+        by_contra hj_ne
+        have hj_pos : 1 ≤ j := by omega
+        have hq_dvd_q1 : (q : ℤ) ∣ (q : ℤ) ^ (j + 1) := by
+          rw [pow_succ']
+          exact dvd_mul_right _ _
+        have hq_dvd_qj : (q : ℤ) ∣ (q : ℤ) ^ j := by
+          rw [← Nat.sub_add_cancel hj_pos, pow_succ']
+          exact dvd_mul_right _ _
+        have hq_dvd_C_z : (q : ℤ) ∣ (C : ℤ) := by
+          have hsum_dvd := Int.dvd_add (hq_dvd_q1.trans hq_dvd_diff) hq_dvd_qj
+          simpa [sub_add_cancel] using hsum_dvd
+        have : q ∣ C := by exact_mod_cast hq_dvd_C_z
+        exact hqC this
+      have hC_ge1 : 1 ≤ C := hCpos
+      have hC_ne1 : C ≠ 1 := by
+        intro hC1
+        rw [hC1] at hpC
+        have : p ≤ 1 := Nat.le_of_dvd (by norm_num) hpC
+        omega
+      have hC_sub_pos : 0 < C - 1 := by omega
+      obtain ⟨v, d, hd_pos, hnd, hC_sub_eq⟩ := factor_out_prime_pow hq (C - 1) hC_sub_pos
+      have hC_lt_qB : C < q ^ B' := by
+        have h1 : p * C ≤ p * C * p ^ (k + 1) :=
+          Nat.le_mul_of_pos_right _ (pow_pos (by omega) _)
+        have h2 : p * C < p * q ^ B' := by
+          calc p * C ≤ p * C * p ^ (k + 1) := h1
+            _ < (p - 1) * q ^ B' := hlt
+            _ ≤ p * q ^ B' := Nat.mul_le_mul_right _ (by omega)
+        exact Nat.lt_of_mul_lt_mul_left h2
+      have hqv_lt_qB : q ^ v < q ^ B' := by
+        have hle : q ^ v ≤ C - 1 := by
+          calc q ^ v = q ^ v * 1 := (mul_one _).symm
+            _ ≤ q ^ v * d := Nat.mul_le_mul_left _ hd_pos
+            _ = C - 1 := hC_sub_eq.symm
+        omega
+      have hv_lt_B : v < B' := (Nat.pow_lt_pow_iff_right hq1).1 hqv_lt_qB
+      have hqv_pos : 0 < q ^ v := pow_pos (by omega) v
+      have hsum_er_eq : (s.erase x₀).sum id = (C - 1) * p ^ (k + 1) + q ^ B' := by
+        have hx₀_nat : x₀ = p ^ (k + 1) := by rw [hx₀_eq, hi₀_eq, hj0, pow_zero, mul_one]
+        have hnat : p ^ (k + 1) + (s.erase x₀).sum id = C * p ^ (k + 1) + q ^ B' := by
+          calc p ^ (k + 1) + (s.erase x₀).sum id
+              = x₀ + (s.erase x₀).sum id := by rw [hx₀_nat]
+            _ = s.sum id := hdecomp
+            _ = C * p ^ (k + 1) + q ^ B' := hsum
+        have hC_mul : C * p ^ (k + 1) = p ^ (k + 1) + (C - 1) * p ^ (k + 1) := by
+          calc C * p ^ (k + 1) = (1 + (C - 1)) * p ^ (k + 1) := by congr 1; omega
+            _ = p ^ (k + 1) + (C - 1) * p ^ (k + 1) := by ring
+        omega
+      have hser_sub_gamma : ((s.erase x₀ : Finset ℕ) : Set ℕ) ⊆ Gamma p q := fun y hy =>
+        hs (Finset.mem_erase.1 hy).2
+      have hser_ant : IsAntichain (· ∣ ·) ((s.erase x₀ : Finset ℕ) : Set ℕ) :=
+        hant.subset (Finset.erase_subset x₀ s)
+      have hser_bound : ∀ y ∈ s.erase x₀, ∀ i l : ℕ, y = p ^ i * q ^ l → i ≤ k := by
+        intro y hy i l hy_eq
+        rcases Finset.mem_erase.1 hy with ⟨hy_ne, hy_s⟩
+        have hi_le : i ≤ k + 1 := hbound y hy_s i l hy_eq
+        have hi_ne : i ≠ k + 1 := by
+          intro hi_eq
+          apply hy_ne
+          exact (antichain_eq_of_eq_p_exp hp1 hq1 hcop hant hx₀ hy_s
+            (by simpa [hi₀_eq] using hx₀_eq) (by simpa [hi_eq] using hy_eq)).symm
+        omega
+      have hqv_dvd_ser : q ^ v ∣ (s.erase x₀).sum id := by
+        rw [hsum_er_eq, hC_sub_eq]
+        have hdvd1 : q ^ v ∣ q ^ v * d * p ^ (k + 1) := by
+          rw [mul_assoc]; exact dvd_mul_right _ _
+        have hdvd2 : q ^ v ∣ q ^ B' := Nat.pow_dvd_pow q hv_lt_B.le
+        exact Nat.dvd_add hdvd1 hdvd2
+      have hqv_all : ∀ y ∈ s.erase x₀, q ^ v ∣ y :=
+        antichain_dvd_sum_q hp1 hq1 hcop hser_sub_gamma hser_ant v hqv_dvd_ser
+      obtain ⟨s'', hs''_gam, hs''_ant, hs''_bnd, hs''_sum⟩ :=
+        antichain_div_q_pow hp1 hq1 hcop hser_sub_gamma hser_ant hqv_all hser_bound
+      have hs''_sum_eq : s''.sum id = (p * d) * p ^ k + q ^ (B' - v) := by
+        have hmul : s''.sum id * q ^ v = ((p * d) * p ^ k + q ^ (B' - v)) * q ^ v := by
+          calc s''.sum id * q ^ v
+              = (s.erase x₀).sum id := hs''_sum
+            _ = (q ^ v * d) * p ^ (k + 1) + q ^ B' := by rw [hsum_er_eq, hC_sub_eq]
+            _ = (p * d) * p ^ k * q ^ v + q ^ (B' - v) * q ^ v := by
+                rw [pow_succ', ← pow_add q (B' - v) v, Nat.sub_add_cancel hv_lt_B.le]
+                ring
+            _ = ((p * d) * p ^ k + q ^ (B' - v)) * q ^ v := by ring
+        exact Nat.eq_of_mul_eq_mul_right hqv_pos hmul
+      have hq_n_pd : ¬(q ∣ p * d) := by
+        intro hd
+        rcases hq_prime.dvd_mul.1 hd with hqp' | hqd
+        · have : q ≤ 1 := Nat.le_of_dvd (by norm_num) (Nat.dvd_gcd hqp' dvd_rfl |> fun h => by
+            rwa [hcop.gcd_eq_one] at h)
+          omega
+        · exact hnd hqd
+      have hpd_lt : p * (p * d) * p ^ k < (p - 1) * q ^ (B' - v) := by
+        have hmul : p * (p * d) * p ^ k * q ^ v < (p - 1) * q ^ (B' - v) * q ^ v := by
+          calc p * (p * d) * p ^ k * q ^ v
+              = p * (C - 1) * p ^ (k + 1) := by
+                rw [hC_sub_eq, pow_succ']
+                ring
+            _ < p * C * p ^ (k + 1) := by
+                have hpk1_pos : 0 < p ^ (k + 1) := pow_pos (by omega) _
+                have h1 : p * (C - 1) < p * C := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
+                exact Nat.mul_lt_mul_of_pos_right h1 hpk1_pos
+            _ < (p - 1) * q ^ B' := hlt
+            _ = (p - 1) * q ^ (B' - v) * q ^ v := by
+                rw [mul_assoc, ← pow_add q (B' - v) v, Nat.sub_add_cancel hv_lt_B.le]
+        exact Nat.lt_of_mul_lt_mul_right hmul
+      exact ih (p * d) (B' - v) hq_n_pd (dvd_mul_right p d) (by nlinarith) hpd_lt
+        s'' hs''_gam hs''_ant hs''_bnd hs''_sum_eq
+    · have hbound_k : ∀ x ∈ s, ∀ i l : ℕ, x = p ^ i * q ^ l → i ≤ k := by
+        intro x hx i l hx_eq
+        have hi_le : i ≤ k + 1 := hbound x hx i l hx_eq
+        have hi_ne : i ≠ k + 1 := by
+          intro hi_eq
+          apply hex
+          refine ⟨x, hx, ?_⟩
+          rw [hx_eq, hi_eq]
+          exact dvd_mul_right _ _
+        omega
+      have hsum_k : s.sum id = (p * C) * p ^ k + q ^ B' := by
+        calc s.sum id = C * p ^ (k + 1) + q ^ B' := hsum
+          _ = (p * C) * p ^ k + q ^ B' := by rw [pow_succ']; ring
+      have hq_n_pC : ¬(q ∣ p * C) := by
+        intro hd
+        rcases hq_prime.dvd_mul.1 hd with hqp' | hqC'
+        · have : q ∣ Nat.gcd p q := Nat.dvd_gcd hqp' dvd_rfl
+          rw [hcop.gcd_eq_one] at this
+          have := Nat.le_of_dvd (by norm_num) this
+          omega
+        · exact hqC hqC'
+      have hpC_lt : p * (p * C) * p ^ k < (p - 1) * q ^ B' := by
+        calc p * (p * C) * p ^ k = p * C * p ^ (k + 1) := by rw [pow_succ']; ring
+          _ < (p - 1) * q ^ B' := hlt
+      exact ih (p * C) B' hq_n_pC (dvd_mul_right p C) (by nlinarith) hpC_lt
+        s hs hant hbound_k hsum_k
+
+lemma not_representable_top_two_levels {p q a B u₁ : ℕ}
+    (hp : 2 ≤ p) (hq_prime : Nat.Prime q) (hcop : Nat.Coprime p q)
+    (ha : 1 ≤ a) (hu₁ : 0 < u₁) (hnd_u₁ : ¬(q ∣ u₁))
+    (hlow : p * u₁ * p ^ a < (p - 1) * q ^ B)
+    (hhigh : u₁ * p ^ a + q ^ B < p ^ (a + 2))
+    (hB_ge : ∀ l : ℕ, q ^ l < p ^ 2 → l + 1 ≤ B)
+    (htop : ∀ M L₀ : ℕ, 0 < M → M < p ^ 2 → q ^ L₀ ≤ M →
+      (M = q ^ L₀ ∨ M = p * q ^ L₀ ∨ ∃ l₁ < L₀, M = p * q ^ l₁ + q ^ L₀) →
+      (q : ℤ) ^ (L₀ + 1) ∣ (u₁ : ℤ) - (M : ℤ) → M < u₁) :
+    ¬ Representable p q (u₁ * p ^ a + q ^ B) := by
+  have hp1 : 1 < p := by omega
+  have hq : 2 ≤ q := hq_prime.two_le
+  have hq1 : 1 < q := by omega
+  rintro ⟨s, hs, hant, hsum⟩
+  have hbound_all : ∀ x ∈ s, ∀ i l : ℕ, x = p ^ i * q ^ l → i ≤ a + 1 := by
+    intro x hx i l hx_eq
+    by_contra hi_gt
+    have hi_ge : a + 2 ≤ i := by omega
+    have h1 : p ^ (a + 2) ≤ x := by
+      rw [hx_eq]
+      calc p ^ (a + 2) ≤ p ^ i := Nat.pow_le_pow_right (by omega) hi_ge
+        _ = p ^ i * 1 := (mul_one _).symm
+        _ ≤ p ^ i * q ^ l := Nat.mul_le_mul_left _ (Nat.one_le_pow l q (by omega))
+    have h2 : x ≤ s.sum id := Finset.single_le_sum (f := id) (fun y _ => Nat.zero_le y) hx
+    omega
+  let s_hi := s.filter (fun x => p ^ a ∣ x)
+  let s_lo := s.filter (fun x => ¬(p ^ a ∣ x))
+  have hs_split : s_hi.sum id + s_lo.sum id = s.sum id :=
+    Finset.sum_filter_add_sum_filter_not s (fun x => p ^ a ∣ x) id
+  have hlo_bound : ∀ x ∈ s_lo, ∀ i l : ℕ, x = p ^ i * q ^ l → i ≤ a - 1 := by
+    intro x hx i l hx_eq
+    have hx_mem := Finset.mem_filter.1 hx
+    have hi_not : ¬(a ≤ i) := by
+      intro hle
+      apply hx_mem.2
+      rw [hx_eq]
+      exact (Nat.pow_dvd_pow p hle).trans (dvd_mul_right _ _)
+    omega
+  have hlo_gam : (s_lo : Set ℕ) ⊆ Gamma p q := fun x hx => hs (Finset.mem_filter.1 hx).1
+  have hlo_ant : IsAntichain (· ∣ ·) (s_lo : Set ℕ) :=
+    hant.subset (Finset.filter_subset _ _)
+  have hq_n_pu₁ : ¬(q ∣ p * u₁) := by
+    intro hd
+    rcases hq_prime.dvd_mul.1 hd with hqp' | hqu
+    · have : q ∣ Nat.gcd p q := Nat.dvd_gcd hqp' dvd_rfl
+      rw [hcop.gcd_eq_one] at this
+      have := Nat.le_of_dvd (by norm_num) this
+      omega
+    · exact hnd_u₁ hqu
+  rcases s_hi.eq_empty_or_nonempty with hemp | hne_hi
+  · rw [hemp, Finset.sum_empty, zero_add] at hs_split
+    have hlo_sum : s_lo.sum id = (p * u₁) * p ^ (a - 1) + q ^ B := by
+      rw [hs_split, hsum]
+      have hpa : p ^ a = p * p ^ (a - 1) := by
+        rw [← pow_succ', Nat.sub_add_cancel ha]
+      rw [hpa]
+      ring
+    have hlt_lo : p * (p * u₁) * p ^ (a - 1) < (p - 1) * q ^ B := by
+      have hpa : p ^ a = p * p ^ (a - 1) := by
+        rw [← pow_succ', Nat.sub_add_cancel ha]
+      calc p * (p * u₁) * p ^ (a - 1) = p * u₁ * (p * p ^ (a - 1)) := by ring
+        _ = p * u₁ * p ^ a := by rw [← hpa]
+        _ < (p - 1) * q ^ B := hlow
+    exact no_antichain_bounded_p_exp_of_descent hp hq_prime hcop (a - 1) (p * u₁) B
+      hq_n_pu₁ (dvd_mul_right p u₁) (by nlinarith) hlt_lo s_lo hlo_gam hlo_ant hlo_bound hlo_sum
+  · have hhi_dvd : ∀ x ∈ s_hi, p ^ a ∣ x := fun x hx => (Finset.mem_filter.1 hx).2
+    have hhi_exp : ∀ x ∈ s_hi, ∃ d l : ℕ, d ≤ 1 ∧ x = p ^ (a + d) * q ^ l := by
+      intro x hx
+      have hx_mem := Finset.mem_filter.1 hx
+      obtain ⟨i, l, hx_eq⟩ := hs hx_mem.1
+      have hi_le : i ≤ a + 1 := hbound_all x hx_mem.1 i l hx_eq
+      have hi_ge : a ≤ i := by
+        have hx_dvd : p ^ a * q ^ 0 ∣ p ^ i * q ^ l := by
+          simpa [hx_eq] using hx_mem.2
+        exact ((pow_mul_pow_dvd_iff hp1 hq1 hcop a 0 i l).1 hx_dvd).1
+      refine ⟨i - a, l, by omega, ?_⟩
+      rw [hx_eq, Nat.add_sub_cancel' hi_ge]
+    -- Factor `p^a` out of `s_hi`: split `s_hi` into `i = a` and `i = a + 1`, each at most 1 element
+    let s_a := s_hi.filter (fun x => ¬(p ^ (a + 1) ∣ x))
+    let s_a1 := s_hi.filter (fun x => p ^ (a + 1) ∣ x)
+    have hcard_a : s_a.card ≤ 1 := by
+      rw [Finset.card_le_one]
+      intro x₁ hx₁ x₂ hx₂
+      have hx₁_m := Finset.mem_filter.1 hx₁
+      have hx₂_m := Finset.mem_filter.1 hx₂
+      obtain ⟨d₁, l₁, hd₁, hx₁_eq⟩ := hhi_exp x₁ hx₁_m.1
+      obtain ⟨d₂, l₂, hd₂, hx₂_eq⟩ := hhi_exp x₂ hx₂_m.1
+      have hd₁0 : d₁ = 0 := by
+        by_contra hd1
+        have hd1' : d₁ = 1 := by omega
+        apply hx₁_m.2
+        rw [hx₁_eq, hd1']
+        exact dvd_mul_right _ _
+      have hd₂0 : d₂ = 0 := by
+        by_contra hd2
+        have hd2' : d₂ = 1 := by omega
+        apply hx₂_m.2
+        rw [hx₂_eq, hd2']
+        exact dvd_mul_right _ _
+      exact antichain_eq_of_eq_p_exp hp1 hq1 hcop hant
+        (Finset.mem_filter.1 hx₁_m.1).1 (Finset.mem_filter.1 hx₂_m.1).1
+        (by simpa [hd₁0] using hx₁_eq) (by simpa [hd₂0] using hx₂_eq)
+    have hcard_a1 : s_a1.card ≤ 1 := by
+      rw [Finset.card_le_one]
+      intro x₁ hx₁ x₂ hx₂
+      have hx₁_m := Finset.mem_filter.1 hx₁
+      have hx₂_m := Finset.mem_filter.1 hx₂
+      obtain ⟨d₁, l₁, hd₁, hx₁_eq⟩ := hhi_exp x₁ hx₁_m.1
+      obtain ⟨d₂, l₂, hd₂, hx₂_eq⟩ := hhi_exp x₂ hx₂_m.1
+      have hd₁1 : d₁ = 1 := by
+        by_contra hd0
+        have hd0' : d₁ = 0 := by omega
+        have hx₁_dvd : p ^ (a + 1) * q ^ 0 ∣ p ^ (a + 0) * q ^ l₁ := by
+          simpa [hx₁_eq, hd0'] using hx₁_m.2
+        have := ((pow_mul_pow_dvd_iff hp1 hq1 hcop (a + 1) 0 a l₁).1 hx₁_dvd).1
+        omega
+      have hd₂1 : d₂ = 1 := by
+        by_contra hd0
+        have hd0' : d₂ = 0 := by omega
+        have hx₂_dvd : p ^ (a + 1) * q ^ 0 ∣ p ^ (a + 0) * q ^ l₂ := by
+          simpa [hx₂_eq, hd0'] using hx₂_m.2
+        have := ((pow_mul_pow_dvd_iff hp1 hq1 hcop (a + 1) 0 a l₂).1 hx₂_dvd).1
+        omega
+      exact antichain_eq_of_eq_p_exp hp1 hq1 hcop hant
+        (Finset.mem_filter.1 hx₁_m.1).1 (Finset.mem_filter.1 hx₂_m.1).1
+        (by simpa [hd₁1] using hx₁_eq) (by simpa [hd₂1] using hx₂_eq)
+    have hhi_split : s_a1.sum id + s_a.sum id = s_hi.sum id :=
+      Finset.sum_filter_add_sum_filter_not s_hi (fun x => p ^ (a + 1) ∣ x) id
+    -- Extract M and L₀ (max q-exponent in s_hi) such that s_hi.sum id = M * p^a and every x in s_hi has l ≤ L₀
+    have h_hi_repr : ∃ M L₀ : ℕ, 0 < M ∧ s_hi.sum id = M * p ^ a ∧ q ^ L₀ ≤ M ∧
+        (M = q ^ L₀ ∨ M = p * q ^ L₀ ∨ ∃ l₁ < L₀, M = p * q ^ l₁ + q ^ L₀) ∧
+        (∃ x_max ∈ s_hi, ∃ i_max : ℕ, x_max = p ^ i_max * q ^ L₀) := by
+      rcases s_a.eq_empty_or_nonempty with ha_emp | ⟨xa, hxa⟩
+      · rcases s_a1.eq_empty_or_nonempty with ha1_emp | ⟨xa1, hxa1⟩
+        · obtain ⟨z, hz⟩ := hne_hi
+          by_cases hzd : p ^ (a + 1) ∣ z
+          · have : z ∈ s_a1 := Finset.mem_filter.2 ⟨hz, hzd⟩
+            rw [ha1_emp] at this; exact absurd this (Finset.notMem_empty _)
+          · have : z ∈ s_a := Finset.mem_filter.2 ⟨hz, hzd⟩
+            rw [ha_emp] at this; exact absurd this (Finset.notMem_empty _)
+        · have hs_a1_eq : s_a1 = {xa1} := finset_eq_singleton_of_card_le_one hcard_a1 hxa1
+          have hxa1_hi := (Finset.mem_filter.1 hxa1).1
+          obtain ⟨d, l, hd, hxa1_eq⟩ := hhi_exp xa1 hxa1_hi
+          have hd1 : d = 1 := by
+            by_contra hd0
+            have hd0' : d = 0 := by omega
+            have hdvd : p ^ (a + 1) * q ^ 0 ∣ p ^ (a + 0) * q ^ l := by
+              simpa [hxa1_eq, hd0'] using (Finset.mem_filter.1 hxa1).2
+            have := ((pow_mul_pow_dvd_iff hp1 hq1 hcop (a + 1) 0 a l).1 hdvd).1
+            omega
+          refine ⟨p * q ^ l, l, by positivity, ?_, Nat.le_mul_of_pos_left _ (by omega),
+            Or.inr (Or.inl rfl), ⟨xa1, hxa1_hi, a + 1, by simpa [hd1] using hxa1_eq⟩⟩
+          rw [← hhi_split, ha_emp, Finset.sum_empty, add_zero, hs_a1_eq, Finset.sum_singleton,
+            id, hxa1_eq, hd1, pow_succ']
+          ring
+      · have hs_a_eq : s_a = {xa} := finset_eq_singleton_of_card_le_one hcard_a hxa
+        have hxa_hi := (Finset.mem_filter.1 hxa).1
+        obtain ⟨da, la, hda, hxa_eq⟩ := hhi_exp xa hxa_hi
+        have hda0 : da = 0 := by
+          by_contra hd1
+          have hd1' : da = 1 := by omega
+          apply (Finset.mem_filter.1 hxa).2
+          rw [hxa_eq, hd1']; exact dvd_mul_right _ _
+        rcases s_a1.eq_empty_or_nonempty with ha1_emp | ⟨xa1, hxa1⟩
+        · refine ⟨q ^ la, la, pow_pos (by omega) _, ?_, le_rfl,
+            Or.inl rfl, ⟨xa, hxa_hi, a, by simpa [hda0] using hxa_eq⟩⟩
+          rw [← hhi_split, ha1_emp, Finset.sum_empty, zero_add, hs_a_eq, Finset.sum_singleton,
+            id, hxa_eq, hda0, add_zero]
+          ring
+        · have hs_a1_eq : s_a1 = {xa1} := finset_eq_singleton_of_card_le_one hcard_a1 hxa1
+          have hxa1_hi := (Finset.mem_filter.1 hxa1).1
+          obtain ⟨da1, la1, hda1, hxa1_eq⟩ := hhi_exp xa1 hxa1_hi
+          have hda1_eq : da1 = 1 := by
+            by_contra hd0
+            have hd0' : da1 = 0 := by omega
+            have hdvd : p ^ (a + 1) * q ^ 0 ∣ p ^ (a + 0) * q ^ la1 := by
+              simpa [hxa1_eq, hd0'] using (Finset.mem_filter.1 hxa1).2
+            have := ((pow_mul_pow_dvd_iff hp1 hq1 hcop (a + 1) 0 a la1).1 hdvd).1
+            omega
+          have hla_gt : la1 < la := by
+            by_contra hle
+            have hle' : la ≤ la1 := by omega
+            have hne : xa ≠ xa1 := fun heq => by
+              apply (Finset.mem_filter.1 hxa).2
+              rw [heq]; exact (Finset.mem_filter.1 hxa1).2
+            have hdvd := (pow_mul_pow_dvd_iff hp1 hq1 hcop a la (a + 1) la1).2 ⟨by omega, hle'⟩
+            have hxa' : xa = p ^ a * q ^ la := by simpa [hda0] using hxa_eq
+            have hxa1' : xa1 = p ^ (a + 1) * q ^ la1 := by simpa [hda1_eq] using hxa1_eq
+            rw [← hxa', ← hxa1'] at hdvd
+            exact hant (Finset.mem_filter.1 hxa_hi).1 (Finset.mem_filter.1 hxa1_hi).1 hne hdvd
+          refine ⟨p * q ^ la1 + q ^ la, la, by positivity, ?_, Nat.le_add_left _ _,
+            Or.inr (Or.inr ⟨la1, hla_gt, rfl⟩), ⟨xa, hxa_hi, a, by simpa [hda0] using hxa_eq⟩⟩
+          rw [← hhi_split, hs_a1_eq, hs_a_eq, Finset.sum_singleton, Finset.sum_singleton,
+            id, id, hxa1_eq, hda1_eq, hxa_eq, hda0, add_zero, pow_succ']
+          ring
+    obtain ⟨M, L₀, hM_pos, hhi_sum, hqL_le_M, hM_form, ⟨x_max, hx_max_hi, i_max, hx_max_eq⟩⟩ := h_hi_repr
+    have hM_lt_p2 : M < p ^ 2 := by
+      have h1 : M * p ^ a = s_hi.sum id := hhi_sum.symm
+      have h2 : s_hi.sum id ≤ s.sum id := by omega
+      have h3 : M * p ^ a < p ^ 2 * p ^ a := by
+        rw [h1]
+        calc s_hi.sum id ≤ s.sum id := h2
+          _ = u₁ * p ^ a + q ^ B := hsum
+          _ < p ^ (a + 2) := hhigh
+          _ = p ^ 2 * p ^ a := by rw [pow_add]; ring
+      exact Nat.lt_of_mul_lt_mul_right h3
+    have hqL_lt_p2 : q ^ L₀ < p ^ 2 := lt_of_le_of_lt hqL_le_M hM_lt_p2
+    have hL₀_succ_le_B : L₀ + 1 ≤ B := hB_ge L₀ hqL_lt_p2
+    have hi_max_ge : a ≤ i_max := by
+      have hdvd : p ^ a * q ^ 0 ∣ p ^ i_max * q ^ L₀ := by
+        simpa [hx_max_eq] using hhi_dvd x_max hx_max_hi
+      exact ((pow_mul_pow_dvd_iff hp1 hq1 hcop a 0 i_max L₀).1 hdvd).1
+    have hlo_q_dvd : ∀ y ∈ s_lo, q ^ (L₀ + 1) ∣ id y := by
+      intro y hy
+      have hy_m := Finset.mem_filter.1 hy
+      obtain ⟨iy, ly, hy_eq⟩ := hs hy_m.1
+      have hiy_lt : iy < a := by
+        have := hlo_bound y hy iy ly hy_eq
+        omega
+      have hne : y ≠ x_max := by
+        intro heq
+        apply hy_m.2
+        rw [heq]
+        exact hhi_dvd x_max hx_max_hi
+      have hly_ge : L₀ + 1 ≤ ly := by
+        by_contra hly_not
+        have hly_le : ly ≤ L₀ := by omega
+        have hdvd := (pow_mul_pow_dvd_iff hp1 hq1 hcop iy ly i_max L₀).2 ⟨by omega, hly_le⟩
+        rw [← hy_eq, ← hx_max_eq] at hdvd
+        exact hant hy_m.1 (Finset.mem_filter.1 hx_max_hi).1 hne hdvd
+      change q ^ (L₀ + 1) ∣ y
+      rw [hy_eq]
+      exact (Nat.pow_dvd_pow q hly_ge).trans (dvd_mul_left _ _)
+    have hqL_dvd_lo : q ^ (L₀ + 1) ∣ s_lo.sum id := Finset.dvd_sum hlo_q_dvd
+    have hz_lo : ((s_lo.sum id : ℕ) : ℤ) = ((u₁ : ℤ) - (M : ℤ)) * (p : ℤ) ^ a + (q : ℤ) ^ B := by
+      have hnat : M * p ^ a + s_lo.sum id = u₁ * p ^ a + q ^ B := by
+        rw [← hhi_sum, hs_split, hsum]
+      have hz : ((M * p ^ a + s_lo.sum id : ℕ) : ℤ) = ((u₁ * p ^ a + q ^ B : ℕ) : ℤ) :=
+        congrArg Nat.cast hnat
+      rw [Nat.cast_add, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_pow, Nat.cast_pow] at hz
+      linarith
+    have hqL_dvd_B : (q : ℤ) ^ (L₀ + 1) ∣ (q : ℤ) ^ B := by
+      exact_mod_cast Nat.pow_dvd_pow q hL₀_succ_le_B
+    have hqL_dvd_lo_z : (q : ℤ) ^ (L₀ + 1) ∣ ((s_lo.sum id : ℕ) : ℤ) := by exact_mod_cast hqL_dvd_lo
+    have hqL_dvd_prod : (q : ℤ) ^ (L₀ + 1) ∣ ((u₁ : ℤ) - (M : ℤ)) * (p : ℤ) ^ a := by
+      have h1 := Int.dvd_sub hqL_dvd_lo_z hqL_dvd_B
+      have h2 : ((s_lo.sum id : ℕ) : ℤ) - (q : ℤ) ^ B = ((u₁ : ℤ) - (M : ℤ)) * (p : ℤ) ^ a := by
+        linarith
+      rwa [h2] at h1
+    have hcop_z : IsCoprime ((q : ℤ) ^ (L₀ + 1)) ((p : ℤ) ^ a) := by
+      exact_mod_cast (hcop.symm.pow (L₀ + 1) a).isCoprime
+    have hqL_dvd_diff : (q : ℤ) ^ (L₀ + 1) ∣ (u₁ : ℤ) - (M : ℤ) :=
+      hcop_z.dvd_of_dvd_mul_right hqL_dvd_prod
+    have hM_lt_u₁ : M < u₁ := htop M L₀ hM_pos hM_lt_p2 hqL_le_M hM_form hqL_dvd_diff
+    have hdiff_pos : 0 < u₁ - M := by omega
+    obtain ⟨v, d, hd_pos, hnd_d, hdiff_eq⟩ := factor_out_prime_pow hq (u₁ - M) hdiff_pos
+    have hu₁_lt_qB : u₁ < q ^ B := by
+      have h1 : p * u₁ ≤ p * u₁ * p ^ a := Nat.le_mul_of_pos_right _ (pow_pos (by omega) _)
+      have h2 : p * u₁ < p * q ^ B := by
+        calc p * u₁ ≤ p * u₁ * p ^ a := h1
+          _ < (p - 1) * q ^ B := hlow
+          _ ≤ p * q ^ B := Nat.mul_le_mul_right _ (by omega)
+      exact Nat.lt_of_mul_lt_mul_left h2
+    have hqv_lt_qB : q ^ v < q ^ B := by
+      have hle : q ^ v ≤ u₁ - M := by
+        calc q ^ v = q ^ v * 1 := (mul_one _).symm
+          _ ≤ q ^ v * d := Nat.mul_le_mul_left _ hd_pos
+          _ = u₁ - M := hdiff_eq.symm
+      omega
+    have hv_lt_B : v < B := (Nat.pow_lt_pow_iff_right hq1).1 hqv_lt_qB
+    have hqv_pos : 0 < q ^ v := pow_pos (by omega) v
+    have hlo_sum_eq : s_lo.sum id = (u₁ - M) * p ^ a + q ^ B := by
+      have hnat : M * p ^ a + s_lo.sum id = u₁ * p ^ a + q ^ B := by
+        rw [← hhi_sum, hs_split, hsum]
+      have huM : u₁ * p ^ a = M * p ^ a + (u₁ - M) * p ^ a := by
+        calc u₁ * p ^ a = (M + (u₁ - M)) * p ^ a := by congr 1; omega
+          _ = M * p ^ a + (u₁ - M) * p ^ a := by ring
+      omega
+    have hqv_dvd_lo : q ^ v ∣ s_lo.sum id := by
+      rw [hlo_sum_eq, hdiff_eq]
+      have hdvd1 : q ^ v ∣ q ^ v * d * p ^ a := by rw [mul_assoc]; exact dvd_mul_right _ _
+      have hdvd2 : q ^ v ∣ q ^ B := Nat.pow_dvd_pow q hv_lt_B.le
+      exact Nat.dvd_add hdvd1 hdvd2
+    have hqv_all : ∀ y ∈ s_lo, q ^ v ∣ y :=
+      antichain_dvd_sum_q hp1 hq1 hcop hlo_gam hlo_ant v hqv_dvd_lo
+    obtain ⟨s', hs'_gam, hs'_ant, hs'_bnd, hs'_sum⟩ :=
+      antichain_div_q_pow hp1 hq1 hcop hlo_gam hlo_ant hqv_all hlo_bound
+    have hs'_sum_eq : s'.sum id = (p * d) * p ^ (a - 1) + q ^ (B - v) := by
+      have hpa : p ^ a = p * p ^ (a - 1) := by rw [← pow_succ', Nat.sub_add_cancel ha]
+      have hmul : s'.sum id * q ^ v = ((p * d) * p ^ (a - 1) + q ^ (B - v)) * q ^ v := by
+        calc s'.sum id * q ^ v
+            = s_lo.sum id := hs'_sum
+          _ = (q ^ v * d) * p ^ a + q ^ B := by rw [hlo_sum_eq, hdiff_eq]
+          _ = (p * d) * p ^ (a - 1) * q ^ v + q ^ (B - v) * q ^ v := by
+              rw [hpa, ← pow_add q (B - v) v, Nat.sub_add_cancel hv_lt_B.le]
+              ring
+          _ = ((p * d) * p ^ (a - 1) + q ^ (B - v)) * q ^ v := by ring
+      exact Nat.eq_of_mul_eq_mul_right hqv_pos hmul
+    have hq_n_pd : ¬(q ∣ p * d) := by
+      intro hd
+      rcases hq_prime.dvd_mul.1 hd with hqp' | hqd
+      · have : q ∣ Nat.gcd p q := Nat.dvd_gcd hqp' dvd_rfl
+        rw [hcop.gcd_eq_one] at this
+        have := Nat.le_of_dvd (by norm_num) this
+        omega
+      · exact hnd_d hqd
+    have hpd_lt : p * (p * d) * p ^ (a - 1) < (p - 1) * q ^ (B - v) := by
+      have hpa : p ^ a = p * p ^ (a - 1) := by rw [← pow_succ', Nat.sub_add_cancel ha]
+      have hmul : p * (p * d) * p ^ (a - 1) * q ^ v < (p - 1) * q ^ (B - v) * q ^ v := by
+        calc p * (p * d) * p ^ (a - 1) * q ^ v
+            = p * (u₁ - M) * p ^ a := by rw [hdiff_eq, hpa]; ring
+          _ < p * u₁ * p ^ a := by
+              have hpa_pos : 0 < p ^ a := pow_pos (by omega) a
+              have h1 : p * (u₁ - M) < p * u₁ := Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
+              exact Nat.mul_lt_mul_of_pos_right h1 hpa_pos
+          _ < (p - 1) * q ^ B := hlow
+          _ = (p - 1) * q ^ (B - v) * q ^ v := by
+              rw [mul_assoc, ← pow_add q (B - v) v, Nat.sub_add_cancel hv_lt_B.le]
+      exact Nat.lt_of_mul_lt_mul_right hmul
+    exact no_antichain_bounded_p_exp_of_descent hp hq_prime hcop (a - 1) (p * d) (B - v)
+      hq_n_pd (dvd_mul_right p d) (by nlinarith) hpd_lt s' hs'_gam hs'_ant hs'_bnd hs'_sum_eq
+
+theorem not_representable_5_2_family {a B : ℕ} (ha : 1 ≤ a)
+    (h1 : 55 * 5 ^ a < 4 * 2 ^ B) (h2 : 4 * 2 ^ B < 56 * 5 ^ a) :
+    ¬ Representable 5 2 (11 * 5 ^ a + 2 ^ B) := by
+  have hlow : 5 * 11 * 5 ^ a < (5 - 1) * 2 ^ B := by simpa using h1
+  have hhigh : 11 * 5 ^ a + 2 ^ B < 5 ^ (a + 2) := by
+    have h4 : 4 * (11 * 5 ^ a + 2 ^ B) < 4 * 5 ^ (a + 2) := by
+      calc 4 * (11 * 5 ^ a + 2 ^ B) = 44 * 5 ^ a + 4 * 2 ^ B := by ring
+        _ < 44 * 5 ^ a + 56 * 5 ^ a := Nat.add_lt_add_left h2 _
+        _ = 4 * (25 * 5 ^ a) := by ring
+        _ = 4 * 5 ^ (a + 2) := by rw [pow_add]; ring
+    exact Nat.lt_of_mul_lt_mul_left h4
+  have hB_ge : ∀ l : ℕ, 2 ^ l < 5 ^ 2 → l + 1 ≤ B := by
+    intro l hl
+    have hl_le : l ≤ 4 := by
+      by_contra h
+      have hl5 : 5 ≤ l := by omega
+      have : 2 ^ 5 ≤ 2 ^ l := Nat.pow_le_pow_right (by norm_num) hl5
+      omega
+    have hpow5 : 1 ≤ 5 ^ a := Nat.one_le_pow a 5 (by norm_num)
+    have hB_lt : 13 < 2 ^ B := by nlinarith
+    have hB4 : 4 ≤ B := by
+      by_contra h
+      have hB3 : B ≤ 3 := by omega
+      have : 2 ^ B ≤ 2 ^ 3 := Nat.pow_le_pow_right (by norm_num) hB3
+      omega
+    by_cases ha1 : a = 1
+    · subst ha1
+      have hB_2 : 275 < 4 * 2 ^ B := by omega
+      have hB7 : 7 ≤ B := by
+        by_contra h
+        have hB6 : B ≤ 6 := by omega
+        have : 2 ^ B ≤ 2 ^ 6 := Nat.pow_le_pow_right (by norm_num) hB6
+        omega
+      omega
+    · have ha2 : 2 ≤ a := by omega
+      have h52 : 25 ≤ 5 ^ a := by
+        calc 25 = 5 ^ 2 := by norm_num
+          _ ≤ 5 ^ a := Nat.pow_le_pow_right (by norm_num) ha2
+      have hB_big : 1375 < 4 * 2 ^ B := by nlinarith
+      have hB9 : 9 ≤ B := by
+        by_contra h
+        have hB8 : B ≤ 8 := by omega
+        have : 2 ^ B ≤ 2 ^ 8 := Nat.pow_le_pow_right (by norm_num) hB8
+        omega
+      omega
+  refine not_representable_top_two_levels (by norm_num) Nat.prime_two (by decide)
+    ha (by norm_num) (by decide) hlow hhigh hB_ge ?_
+  intro M L₀ hM_pos hM_lt hqL_le hM_form hdvd
+  have hL₀_le : L₀ ≤ 4 := by
+    by_contra h
+    have hL5 : 5 ≤ L₀ := by omega
+    have : 2 ^ 5 ≤ 2 ^ L₀ := Nat.pow_le_pow_right (by norm_num) hL5
+    omega
+  by_contra hM_ge
+  have hM_ge' : 11 ≤ M := by omega
+  have hdvd' : (2 ^ (L₀ + 1) : ℤ) ∣ (11 : ℤ) - (M : ℤ) := hdvd
+  rcases hM_form with rfl | rfl | ⟨l₁, hl₁, rfl⟩
+  · interval_cases L₀; all_goals omega
+  · interval_cases L₀; all_goals omega
+  · interval_cases L₀
+    all_goals first | omega | (interval_cases l₁; all_goals omega)
+
+theorem not_representable_9_2_family {a B : ℕ} (ha : 1 ≤ a)
+    (h1 : 279 * 9 ^ a < 8 * 2 ^ B) (h2 : 8 * 2 ^ B < 400 * 9 ^ a) :
+    ¬ Representable 9 2 (31 * 9 ^ a + 2 ^ B) := by
+  have hlow : 9 * 31 * 9 ^ a < (9 - 1) * 2 ^ B := by simpa using h1
+  have hhigh : 31 * 9 ^ a + 2 ^ B < 9 ^ (a + 2) := by
+    have h8 : 8 * (31 * 9 ^ a + 2 ^ B) < 8 * 9 ^ (a + 2) := by
+      calc 8 * (31 * 9 ^ a + 2 ^ B) = 248 * 9 ^ a + 8 * 2 ^ B := by ring
+        _ < 248 * 9 ^ a + 400 * 9 ^ a := Nat.add_lt_add_left h2 _
+        _ = 8 * (81 * 9 ^ a) := by ring
+        _ = 8 * 9 ^ (a + 2) := by rw [pow_add]; ring
+    exact Nat.lt_of_mul_lt_mul_left h8
+  have hB_ge : ∀ l : ℕ, 2 ^ l < 9 ^ 2 → l + 1 ≤ B := by
+    intro l hl
+    have hl_le : l ≤ 6 := by
+      by_contra h
+      have hl7 : 7 ≤ l := by omega
+      have : 2 ^ 7 ≤ 2 ^ l := Nat.pow_le_pow_right (by norm_num) hl7
+      omega
+    have hpow9 : 9 ≤ 9 ^ a := by
+      calc 9 = 9 ^ 1 := by norm_num
+        _ ≤ 9 ^ a := Nat.pow_le_pow_right (by norm_num) ha
+    have hB_big : 2511 < 8 * 2 ^ B := by nlinarith
+    have hB9 : 9 ≤ B := by
+      by_contra h
+      have hB8 : B ≤ 8 := by omega
+      have : 2 ^ B ≤ 2 ^ 8 := Nat.pow_le_pow_right (by norm_num) hB8
+      omega
+    omega
+  refine not_representable_top_two_levels (by norm_num) Nat.prime_two (by decide)
+    ha (by norm_num) (by decide) hlow hhigh hB_ge ?_
+  intro M L₀ hM_pos hM_lt hqL_le hM_form hdvd
+  have hL₀_le : L₀ ≤ 6 := by
+    by_contra h
+    have hL7 : 7 ≤ L₀ := by omega
+    have : 2 ^ 7 ≤ 2 ^ L₀ := Nat.pow_le_pow_right (by norm_num) hL7
+    omega
+  by_contra hM_ge
+  have hM_ge' : 31 ≤ M := by omega
+  have hdvd' : (2 ^ (L₀ + 1) : ℤ) ∣ (31 : ℤ) - (M : ℤ) := hdvd
+  rcases hM_form with rfl | rfl | ⟨l₁, hl₁, rfl⟩
+  · interval_cases L₀; all_goals omega
+  · interval_cases L₀; all_goals omega
+  · interval_cases L₀
+    all_goals first | omega | (interval_cases l₁; all_goals omega)
+
+theorem not_representable_5_3_family {a B : ℕ} (ha : 1 ≤ a)
+    (h1 : 5 * 5 ^ a < 3 ^ B) (h2 : 3 ^ B < 21 * 5 ^ a) :
+    ¬ Representable 5 3 (4 * 5 ^ a + 3 ^ B) := by
+  have hlow : 5 * 4 * 5 ^ a < (5 - 1) * 3 ^ B := by nlinarith
+  have hhigh : 4 * 5 ^ a + 3 ^ B < 5 ^ (a + 2) := by
+    calc 4 * 5 ^ a + 3 ^ B < 4 * 5 ^ a + 21 * 5 ^ a := Nat.add_lt_add_left h2 _
+      _ = 25 * 5 ^ a := by ring
+      _ = 5 ^ (a + 2) := by rw [pow_add]; ring
+  have hB_ge : ∀ l : ℕ, 3 ^ l < 5 ^ 2 → l + 1 ≤ B := by
+    intro l hl
+    have hl_le : l ≤ 2 := by
+      by_contra h
+      have hl3 : 3 ≤ l := by omega
+      have : 3 ^ 3 ≤ 3 ^ l := Nat.pow_le_pow_right (by norm_num) hl3
+      omega
+    have hpow5 : 5 ≤ 5 ^ a := by
+      calc 5 = 5 ^ 1 := by norm_num
+        _ ≤ 5 ^ a := Nat.pow_le_pow_right (by norm_num) ha
+    have hB_big : 25 < 3 ^ B := by nlinarith
+    have hB3 : 3 ≤ B := by
+      by_contra h
+      have hB2 : B ≤ 2 := by omega
+      have : 3 ^ B ≤ 3 ^ 2 := Nat.pow_le_pow_right (by norm_num) hB2
+      omega
+    omega
+  refine not_representable_top_two_levels (by norm_num) (by decide) (by decide)
+    ha (by norm_num) (by decide) hlow hhigh hB_ge ?_
+  intro M L₀ hM_pos hM_lt hqL_le hM_form hdvd
+  have hL₀_le : L₀ ≤ 2 := by
+    by_contra h
+    have hL3 : 3 ≤ L₀ := by omega
+    have : 3 ^ 3 ≤ 3 ^ L₀ := Nat.pow_le_pow_right (by norm_num) hL3
+    omega
+  by_contra hM_ge
+  have hM_ge' : 4 ≤ M := by omega
+  have hdvd' : (3 ^ (L₀ + 1) : ℤ) ∣ (4 : ℤ) - (M : ℤ) := hdvd
+  rcases hM_form with rfl | rfl | ⟨l₁, hl₁, rfl⟩
+  · interval_cases L₀; all_goals omega
+  · interval_cases L₀; all_goals omega
+  · interval_cases L₀
+    all_goals first | omega | (interval_cases l₁; all_goals omega)
+
+lemma exists_pow_ratio_modEq (p q : ℕ) (hp : 2 ≤ p) (hq : 2 ≤ q) (hcop : Nat.Coprime p q)
+    (c₁ c₂ c₃ : ℕ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) (hc₁₃ : c₁ < c₃)
+    (T r s a_min : ℕ) (hT : 1 ≤ T) :
+    ∃ a B : ℕ, a_min ≤ a ∧ 1 ≤ B ∧ a ≡ r [MOD T] ∧ B ≡ s [MOD T] ∧
+      c₁ * p ^ a < c₂ * q ^ B ∧ c₂ * q ^ B < c₃ * p ^ a := by
+  let P_T : ℕ := p ^ T
+  let Q_T : ℕ := q ^ T
+  have hPT_ge : 2 ≤ P_T := by
+    calc 2 ≤ p := hp
+      _ = p ^ 1 := (pow_one p).symm
+      _ ≤ p ^ T := Nat.pow_le_pow_right (by omega) hT
+  have hQT_ge : 2 ≤ Q_T := by
+    calc 2 ≤ q := hq
+      _ = q ^ 1 := (pow_one q).symm
+      _ ≤ q ^ T := Nat.pow_le_pow_right (by omega) hT
+  have hcop_T : Nat.Coprime P_T Q_T := hcop.pow T T
+  let lP : ℝ := Real.log (P_T : ℝ)
+  let lQ : ℝ := Real.log (Q_T : ℝ)
+  have hlP_pos : 0 < lP := Real.log_pos (by exact_mod_cast (by omega : 1 < P_T))
+  have hlQ_pos : 0 < lQ := Real.log_pos (by exact_mod_cast (by omega : 1 < Q_T))
+  let α : ℝ := lP / lQ
+  have hα_pos : 0 < α := div_pos hlP_pos hlQ_pos
+  have hα_irr : ∀ d m : ℕ, 0 < d → (d : ℝ) * α ≠ (m : ℝ) := by
+    intro d m hd heq
+    have hmul : (d : ℝ) * lP = (m : ℝ) * lQ := by
+      dsimp [α] at heq
+      field_simp [hlQ_pos.ne'] at heq ⊢
+      linarith
+    have hlog_eq : Real.log ((P_T : ℝ) ^ d) = Real.log ((Q_T : ℝ) ^ m) := by
+      rw [Real.log_pow, Real.log_pow]
+      exact hmul
+    have hpow_real : (P_T : ℝ) ^ d = (Q_T : ℝ) ^ m := by
+      have h1 : (0 : ℝ) < (P_T : ℝ) ^ d := by positivity
+      have h2 : (0 : ℝ) < (Q_T : ℝ) ^ m := by positivity
+      exact Real.log_injOn_pos h1 h2 hlog_eq
+    have hpow_nat : P_T ^ d = Q_T ^ m := by exact_mod_cast hpow_real
+    have hcop_pow : Nat.Coprime (P_T ^ d) (Q_T ^ m) := hcop_T.pow d m
+    rw [hpow_nat, Nat.coprime_self] at hcop_pow
+    have hPT_d_gt1 : 1 < P_T ^ d := by
+      calc 1 < P_T := by omega
+        _ = P_T ^ 1 := (pow_one P_T).symm
+        _ ≤ P_T ^ d := Nat.pow_le_pow_right (by omega) hd
+    rw [← hpow_nat] at hcop_pow
+    omega
+  have hc₃ : 0 < c₃ := lt_trans hc₁ hc₁₃
+  have hp_real : (0 : ℝ) < (p : ℝ) := by exact_mod_cast (by omega : 0 < p)
+  have hq_real : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
+  let c_num1 : ℝ := (c₁ : ℝ) * (p : ℝ) ^ r
+  let c_num3 : ℝ := (c₃ : ℝ) * (p : ℝ) ^ r
+  let c_den : ℝ := (c₂ : ℝ) * (q : ℝ) ^ s
+  have hc_den_pos : 0 < c_den := by positivity
+  have hc_num1_pos : 0 < c_num1 := by positivity
+  have hc_num3_pos : 0 < c_num3 := by positivity
+  have hratio_lt : c_num1 / c_den < c_num3 / c_den := by
+    apply div_lt_div_of_pos_right _ hc_den_pos
+    apply mul_lt_mul_of_pos_right (by exact_mod_cast hc₁₃) (pow_pos hp_real r)
+  let L : ℝ := Real.log (c_num1 / c_den) / lQ
+  let R : ℝ := Real.log (c_num3 / c_den) / lQ
+  have hLR : L < R := div_lt_div_of_pos_right
+    (Real.log_lt_log (div_pos hc_num1_pos hc_den_pos) hratio_lt) hlQ_pos
+  obtain ⟨n₀, hn₀⟩ := exists_nat_one_div_lt (sub_pos.mpr hLR)
+  let N : ℕ := n₀ + 1
+  have hN_pos : 0 < N := by omega
+  have hN_inv : (1 : ℝ) / (N : ℝ) < R - L := by
+    simpa [N, Nat.cast_add, Nat.cast_one] using hn₀
+  let bucket : Fin (N + 1) → Fin N := fun k =>
+    ⟨Int.toNat ⌊(N : ℝ) * Int.fract ((k : ℝ) * α)⌋, by
+      have h0 : 0 ≤ (N : ℝ) * Int.fract ((k : ℝ) * α) :=
+        mul_nonneg (Nat.cast_nonneg N) (Int.fract_nonneg _)
+      have hlt : (N : ℝ) * Int.fract ((k : ℝ) * α) < (N : ℝ) := by
+        calc (N : ℝ) * Int.fract ((k : ℝ) * α) < (N : ℝ) * 1 :=
+              mul_lt_mul_of_pos_left (Int.fract_lt_one _) (by exact_mod_cast hN_pos)
+          _ = (N : ℝ) := mul_one _
+      have hfl_lt : ⌊(N : ℝ) * Int.fract ((k : ℝ) * α)⌋ < (N : ℤ) :=
+        Int.floor_lt.mpr (by exact_mod_cast hlt)
+      have hfl_nn : 0 ≤ ⌊(N : ℝ) * Int.fract ((k : ℝ) * α)⌋ :=
+        Int.floor_nonneg.mpr h0
+      omega⟩
+  obtain ⟨i, j, hij, hbuck⟩ :=
+    Fintype.exists_ne_map_eq_of_card_lt bucket (by simp)
+  have h_pair : ∃ k₁ k₂ : ℕ, k₁ < k₂ ∧
+      ⌊(N : ℝ) * Int.fract ((k₁ : ℝ) * α)⌋ = ⌊(N : ℝ) * Int.fract ((k₂ : ℝ) * α)⌋ := by
+    have hfl_eq : ∀ u v : Fin (N + 1), bucket u = bucket v →
+        ⌊(N : ℝ) * Int.fract ((u : ℝ) * α)⌋ = ⌊(N : ℝ) * Int.fract ((v : ℝ) * α)⌋ := by
+      intro u v huv
+      have h0u : 0 ≤ ⌊(N : ℝ) * Int.fract ((u : ℝ) * α)⌋ :=
+        Int.floor_nonneg.mpr (mul_nonneg (Nat.cast_nonneg N) (Int.fract_nonneg _))
+      have h0v : 0 ≤ ⌊(N : ℝ) * Int.fract ((v : ℝ) * α)⌋ :=
+        Int.floor_nonneg.mpr (mul_nonneg (Nat.cast_nonneg N) (Int.fract_nonneg _))
+      have hval := congrArg Fin.val huv
+      dsimp [bucket] at hval
+      omega
+    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
+    · exact ⟨i.val, j.val, hlt, hfl_eq i j hbuck⟩
+    · exact ⟨j.val, i.val, hgt, hfl_eq j i hbuck.symm⟩
+  obtain ⟨k₁, k₂, hk12, hfl_eq⟩ := h_pair
+  let d : ℕ := k₂ - k₁
+  have hd_pos : 0 < d := by omega
+  have hfl_mono : ⌊(k₁ : ℝ) * α⌋ ≤ ⌊(k₂ : ℝ) * α⌋ := by
+    apply Int.floor_mono
+    apply mul_lt_mul_of_pos_right (by exact_mod_cast hk12) hα_pos |>.le
+  let m : ℕ := Int.toNat (⌊(k₂ : ℝ) * α⌋ - ⌊(k₁ : ℝ) * α⌋)
+  have hm_real : (m : ℝ) = (⌊(k₂ : ℝ) * α⌋ : ℝ) - (⌊(k₁ : ℝ) * α⌋ : ℝ) := by
+    have hnn : 0 ≤ ⌊(k₂ : ℝ) * α⌋ - ⌊(k₁ : ℝ) * α⌋ := by omega
+    have hm_int : (m : ℤ) = ⌊(k₂ : ℝ) * α⌋ - ⌊(k₁ : ℝ) * α⌋ := by omega
+    exact_mod_cast hm_int
+  have hd_real : (d : ℝ) = (k₂ : ℝ) - (k₁ : ℝ) := by
+    have : k₁ + d = k₂ := Nat.add_sub_cancel' hk12.le
+    have : (k₁ : ℝ) + (d : ℝ) = (k₂ : ℝ) := by exact_mod_cast this
+    linarith
+  let δ : ℝ := (d : ℝ) * α - (m : ℝ)
+  have hδ_ne : δ ≠ 0 := by
+    intro h0
+    apply hα_irr d m hd_pos
+    linarith
+  have hδ_fract : δ = Int.fract ((k₂ : ℝ) * α) - Int.fract ((k₁ : ℝ) * α) := by
+    dsimp [δ]
+    rw [Int.fract, Int.fract, hd_real, hm_real]
+    ring
+  have hδ_abs : |δ| < 1 / (N : ℝ) := by
+    have hN_real : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN_pos
+    have h1 : ((⌊(N : ℝ) * Int.fract ((k₁ : ℝ) * α)⌋ : ℤ) : ℝ) ≤
+        (N : ℝ) * Int.fract ((k₁ : ℝ) * α) := Int.floor_le _
+    have h2 : (N : ℝ) * Int.fract ((k₁ : ℝ) * α) <
+        ((⌊(N : ℝ) * Int.fract ((k₁ : ℝ) * α)⌋ : ℤ) : ℝ) + 1 := Int.lt_floor_add_one _
+    have h3 : ((⌊(N : ℝ) * Int.fract ((k₂ : ℝ) * α)⌋ : ℤ) : ℝ) ≤
+        (N : ℝ) * Int.fract ((k₂ : ℝ) * α) := Int.floor_le _
+    have h4 : (N : ℝ) * Int.fract ((k₂ : ℝ) * α) <
+        ((⌊(N : ℝ) * Int.fract ((k₂ : ℝ) * α)⌋ : ℤ) : ℝ) + 1 := Int.lt_floor_add_one _
+    have hfl_r : ((⌊(N : ℝ) * Int.fract ((k₁ : ℝ) * α)⌋ : ℤ) : ℝ) =
+        ((⌊(N : ℝ) * Int.fract ((k₂ : ℝ) * α)⌋ : ℤ) : ℝ) := by exact_mod_cast hfl_eq
+    have hNδ_lt : (N : ℝ) * δ < 1 := by
+      calc (N : ℝ) * δ = (N : ℝ) * Int.fract ((k₂ : ℝ) * α) - (N : ℝ) * Int.fract ((k₁ : ℝ) * α) := by
+            rw [hδ_fract]; ring
+        _ < 1 := by linarith
+    have hNδ_gt : -1 < (N : ℝ) * δ := by
+      calc -1 < (N : ℝ) * Int.fract ((k₂ : ℝ) * α) - (N : ℝ) * Int.fract ((k₁ : ℝ) * α) := by linarith
+        _ = (N : ℝ) * δ := by rw [hδ_fract]; ring
+    have habsN : |(N : ℝ) * δ| < 1 := abs_lt.mpr ⟨hNδ_gt, hNδ_lt⟩
+    rw [abs_mul, abs_of_pos hN_real] at habsN
+    exact (lt_div_iff₀' hN_real).mpr habsN
+  have hδ_lt_RL : |δ| < R - L := lt_trans hδ_abs hN_inv
+  have h_uv : ∃ u v : ℕ, a_min ≤ u ∧ 1 ≤ v ∧ L < (v : ℝ) - (u : ℝ) * α ∧ (v : ℝ) - (u : ℝ) * α < R := by
+    rcases lt_or_gt_of_ne hδ_ne with hδ_neg | hδ_pos
+    · let δ' : ℝ := -δ
+      have hδ'_pos : 0 < δ' := by linarith
+      have hδ'_lt : δ' < R - L := by
+        have := abs_of_neg hδ_neg
+        linarith
+      obtain ⟨n₁, hn₁⟩ := exists_nat_gt ((1 - L) / α)
+      let u₀ : ℕ := max a_min n₁
+      have hu₀_ge : a_min ≤ u₀ := le_max_left _ _
+      have hu₀_gt : (1 - L) / α < (u₀ : ℝ) :=
+        lt_of_lt_of_le hn₁ (by exact_mod_cast le_max_right a_min n₁)
+      have hy0_lt : 1 - (u₀ : ℝ) * α < L := by
+        have hmul : 1 - L < (u₀ : ℝ) * α := (div_lt_iff₀ hα_pos).mp hu₀_gt
+        linarith
+      let y : ℕ → ℝ := fun t => (1 : ℝ) + (t : ℝ) * (m : ℝ) - ((u₀ : ℝ) + (t : ℝ) * (d : ℝ)) * α
+      have hy_step : ∀ t : ℕ, y t = (1 - (u₀ : ℝ) * α) + (t : ℝ) * δ' := by
+        intro t
+        dsimp [y, δ', δ]
+        ring
+      have h_ex : ∃ t : ℕ, L < y t := by
+        obtain ⟨t, ht⟩ := exists_nat_gt ((L - (1 - (u₀ : ℝ) * α)) / δ')
+        refine ⟨t, ?_⟩
+        rw [hy_step]
+        have hmul : L - (1 - (u₀ : ℝ) * α) < (t : ℝ) * δ' := (div_lt_iff₀ hδ'_pos).mp ht
+        linarith
+      classical
+      let t₀ : ℕ := Nat.find h_ex
+      have ht₀_spec : L < y t₀ := Nat.find_spec h_ex
+      have ht₀_pos : 0 < t₀ := by
+        by_contra h0
+        have ht0 : t₀ = 0 := by omega
+        have hy0_spec : L < y 0 := ht0 ▸ ht₀_spec
+        rw [hy_step, Nat.cast_zero, zero_mul, add_zero] at hy0_spec
+        linarith
+      have hprev_le : y (t₀ - 1) ≤ L := by
+        have hnot := Nat.find_min h_ex (by omega : t₀ - 1 < t₀)
+        exact not_lt.mp hnot
+      have ht₀_lt_R : y t₀ < R := by
+        have hstep : y t₀ = y (t₀ - 1) + δ' := by
+          rw [hy_step, hy_step]
+          have : ((t₀ - 1 : ℕ) : ℝ) + 1 = (t₀ : ℝ) := by exact_mod_cast Nat.sub_add_cancel ht₀_pos
+          rw [← this]
+          ring
+        linarith
+      refine ⟨u₀ + t₀ * d, 1 + t₀ * m, by omega, by omega, ?_, ?_⟩
+      · simpa [y, Nat.cast_add, Nat.cast_mul, Nat.cast_one] using ht₀_spec
+      · simpa [y, Nat.cast_add, Nat.cast_mul, Nat.cast_one] using ht₀_lt_R
+    · have hδ_lt : δ < R - L := by
+        have := abs_of_pos hδ_pos
+        linarith
+      obtain ⟨n₁, hn₁⟩ := exists_nat_gt ((1 - L) / α)
+      let u₀ : ℕ := max a_min n₁
+      have hu₀_ge : a_min ≤ u₀ := le_max_left _ _
+      have hu₀_gt : (1 - L) / α < (u₀ : ℝ) :=
+        lt_of_lt_of_le hn₁ (by exact_mod_cast le_max_right a_min n₁)
+      have hu₀_L : 1 < (u₀ : ℝ) * α + L := by
+        have hmul : 1 - L < (u₀ : ℝ) * α := (div_lt_iff₀ hα_pos).mp hu₀_gt
+        linarith
+      obtain ⟨v₀, hv₀⟩ := exists_nat_gt ((u₀ : ℝ) * α + R)
+      have hv₀_ge1 : 1 ≤ v₀ := by
+        have h1 : (1 : ℝ) < (v₀ : ℝ) := by linarith
+        have : 1 < v₀ := by exact_mod_cast h1
+        omega
+      let y : ℕ → ℝ := fun t => ((v₀ : ℝ) + (t : ℝ) * (m : ℝ)) - ((u₀ : ℝ) + (t : ℝ) * (d : ℝ)) * α
+      have hy_step : ∀ t : ℕ, y t = ((v₀ : ℝ) - (u₀ : ℝ) * α) - (t : ℝ) * δ := by
+        intro t
+        dsimp [y, δ]
+        ring
+      have h_ex : ∃ t : ℕ, y t < R := by
+        obtain ⟨t, ht⟩ := exists_nat_gt (((v₀ : ℝ) - (u₀ : ℝ) * α - R) / δ)
+        refine ⟨t, ?_⟩
+        rw [hy_step]
+        have hmul : (v₀ : ℝ) - (u₀ : ℝ) * α - R < (t : ℝ) * δ := (div_lt_iff₀ hδ_pos).mp ht
+        linarith
+      classical
+      let t₀ : ℕ := Nat.find h_ex
+      have ht₀_spec : y t₀ < R := Nat.find_spec h_ex
+      have ht₀_pos : 0 < t₀ := by
+        by_contra h0
+        have ht0 : t₀ = 0 := by omega
+        have hy0_spec : y 0 < R := ht0 ▸ ht₀_spec
+        rw [hy_step, Nat.cast_zero, zero_mul, sub_zero] at hy0_spec
+        linarith
+      have hprev_ge : R ≤ y (t₀ - 1) := by
+        have hnot := Nat.find_min h_ex (by omega : t₀ - 1 < t₀)
+        exact not_lt.mp hnot
+      have ht₀_gt_L : L < y t₀ := by
+        have hstep : y t₀ = y (t₀ - 1) - δ := by
+          rw [hy_step, hy_step]
+          have : ((t₀ - 1 : ℕ) : ℝ) + 1 = (t₀ : ℝ) := by exact_mod_cast Nat.sub_add_cancel ht₀_pos
+          rw [← this]
+          ring
+        linarith
+      refine ⟨u₀ + t₀ * d, v₀ + t₀ * m, by omega, by omega, ?_, ?_⟩
+      · simpa [y, Nat.cast_add, Nat.cast_mul] using ht₀_gt_L
+      · simpa [y, Nat.cast_add, Nat.cast_mul] using ht₀_spec
+  obtain ⟨u, v, hu_ge, hv_ge, hL_lt, h_lt_R⟩ := h_uv
+  refine ⟨T * u + r, T * v + s, by nlinarith, by nlinarith, ?_, ?_, ?_, ?_⟩
+  · simp [Nat.ModEq]
+  · simp [Nat.ModEq]
+  · have hmul : Real.log (c_num1 / c_den) < (v : ℝ) * lQ - (u : ℝ) * lP := by
+      have h1 : L * lQ < ((v : ℝ) - (u : ℝ) * α) * lQ := mul_lt_mul_of_pos_right hL_lt hlQ_pos
+      dsimp [L, α] at h1
+      field_simp [hlQ_pos.ne'] at h1 ⊢
+      linarith
+    have hlog_eq : (v : ℝ) * lQ - (u : ℝ) * lP = Real.log (((Q_T : ℝ) ^ v) / ((P_T : ℝ) ^ u)) := by
+      rw [Real.log_div (by positivity) (by positivity), Real.log_pow, Real.log_pow]
+    rw [hlog_eq] at hmul
+    have hexp := Real.exp_lt_exp.mpr hmul
+    rw [Real.exp_log (div_pos hc_num1_pos hc_den_pos), Real.exp_log (by positivity)] at hexp
+    have hdiv : c_num1 * (P_T : ℝ) ^ u < c_den * (Q_T : ℝ) ^ v := by
+      have hp_pos : (0 : ℝ) < (P_T : ℝ) ^ u := by positivity
+      calc c_num1 * (P_T : ℝ) ^ u = (c_num1 / c_den) * (c_den * (P_T : ℝ) ^ u) := by
+            field_simp [hc_den_pos.ne']
+        _ < (((Q_T : ℝ) ^ v) / ((P_T : ℝ) ^ u)) * (c_den * (P_T : ℝ) ^ u) := by
+            exact mul_lt_mul_of_pos_right hexp (mul_pos hc_den_pos hp_pos)
+        _ = c_den * (Q_T : ℝ) ^ v := by field_simp [hp_pos.ne']
+    have hreal : (c₁ : ℝ) * (p : ℝ) ^ (T * u + r) < (c₂ : ℝ) * (q : ℝ) ^ (T * v + s) := by
+      calc (c₁ : ℝ) * (p : ℝ) ^ (T * u + r)
+          = c_num1 * (P_T : ℝ) ^ u := by
+            dsimp [c_num1, P_T]
+            push_cast [pow_add, pow_mul]
+            ring
+        _ < c_den * (Q_T : ℝ) ^ v := hdiv
+        _ = (c₂ : ℝ) * (q : ℝ) ^ (T * v + s) := by
+            dsimp [c_den, Q_T]
+            push_cast [pow_add, pow_mul]
+            ring
+    exact_mod_cast hreal
+  · have hmul : (v : ℝ) * lQ - (u : ℝ) * lP < Real.log (c_num3 / c_den) := by
+      have h1 : ((v : ℝ) - (u : ℝ) * α) * lQ < R * lQ := mul_lt_mul_of_pos_right h_lt_R hlQ_pos
+      dsimp [R, α] at h1
+      field_simp [hlQ_pos.ne'] at h1 ⊢
+      linarith
+    have hlog_eq : (v : ℝ) * lQ - (u : ℝ) * lP = Real.log (((Q_T : ℝ) ^ v) / ((P_T : ℝ) ^ u)) := by
+      rw [Real.log_div (by positivity) (by positivity), Real.log_pow, Real.log_pow]
+    rw [hlog_eq] at hmul
+    have hexp := Real.exp_lt_exp.mpr hmul
+    rw [Real.exp_log (div_pos hc_num3_pos hc_den_pos), Real.exp_log (by positivity)] at hexp
+    have hdiv : c_den * (Q_T : ℝ) ^ v < c_num3 * (P_T : ℝ) ^ u := by
+      have hp_pos : (0 : ℝ) < (P_T : ℝ) ^ u := by positivity
+      calc c_den * (Q_T : ℝ) ^ v = (((Q_T : ℝ) ^ v) / ((P_T : ℝ) ^ u)) * (c_den * (P_T : ℝ) ^ u) := by
+            field_simp [hp_pos.ne']
+        _ < (c_num3 / c_den) * (c_den * (P_T : ℝ) ^ u) := by
+            exact mul_lt_mul_of_pos_right hexp (mul_pos hc_den_pos hp_pos)
+        _ = c_num3 * (P_T : ℝ) ^ u := by field_simp [hc_den_pos.ne']
+    have hreal : (c₂ : ℝ) * (q : ℝ) ^ (T * v + s) < (c₃ : ℝ) * (p : ℝ) ^ (T * u + r) := by
+      calc (c₂ : ℝ) * (q : ℝ) ^ (T * v + s)
+          = c_den * (Q_T : ℝ) ^ v := by
+            dsimp [c_den, Q_T]
+            push_cast [pow_add, pow_mul]
+            ring
+        _ < c_num3 * (P_T : ℝ) ^ u := hdiv
+        _ = (c₃ : ℝ) * (p : ℝ) ^ (T * u + r) := by
+            dsimp [c_num3, P_T]
+            push_cast [pow_add, pow_mul]
+            ring
+    exact_mod_cast hreal
+
+lemma erdos_1110_of_euler_family (p q : ℕ) (hp : 2 ≤ p) (hq : 2 ≤ q) (hcop : Nat.Coprime p q)
+    (u₁ : ℕ) (hu₁ : 0 < u₁) (hcop_u₁_q : Nat.Coprime u₁ q)
+    (c₁ c₂ c₃ : ℕ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) (hc₁₃ : c₁ < c₃)
+    (shift_a e_p e_q : ℕ) (hshift : shift_a ≤ 1)
+    (hsmooth : u₁ + p ^ shift_a = p ^ e_p * q ^ e_q)
+    (hnrep : ∀ a B : ℕ, 1 ≤ a → 1 ≤ B → c₁ * p ^ a < c₂ * q ^ B → c₂ * q ^ B < c₃ * p ^ a →
+      ¬ Representable p q (u₁ * p ^ a + q ^ B)) :
+    ∃ A : Set ℕ, A.Infinite ∧ A.Pairwise Nat.Coprime ∧ ∀ n ∈ A, ¬ Representable p q n := by
+  have hstep : ∀ prev_val P : ℕ, 0 < P → Nat.Coprime P (p * q) →
+      ∃ n : ℕ, prev_val < n ∧ Nat.Coprime n (p * q) ∧ Nat.Coprime P n ∧
+        ¬ Representable p q n := by
+    intro prev_val P hP_pos hP_cop
+    have hpP : Nat.Coprime p P := (hP_cop.coprime_dvd_right (dvd_mul_right p q)).symm
+    have hqP : Nat.Coprime q P := (hP_cop.coprime_dvd_right (dvd_mul_left q p)).symm
+    let T : ℕ := Nat.totient P
+    have hT_pos : 1 ≤ T := Nat.totient_pos.mpr hP_pos
+    let r : ℕ := if shift_a = 1 then T - 1 else 0
+    obtain ⟨a, B, ha_ge, hB_ge, ha_mod, hB_mod, h1, h2⟩ :=
+      exists_pow_ratio_modEq p q hp hq hcop c₁ c₂ c₃ hc₁ hc₂ hc₁₃ T r 0 (prev_val + 1) hT_pos
+    have ha_ge1 : 1 ≤ a := by omega
+    refine ⟨u₁ * p ^ a + q ^ B, ?_, ?_, ?_, hnrep a B ha_ge1 hB_ge h1 h2⟩
+    · have hpa_gt : a < p ^ a := lt_pow_self_of_one_lt (by omega) a
+      have h1' : a ≤ u₁ * p ^ a := le_trans hpa_gt.le (Nat.le_mul_of_pos_left _ hu₁)
+      have hqB_pos : 0 < q ^ B := pow_pos (by omega) B
+      omega
+    · have hcop_p : Nat.Coprime (u₁ * p ^ a + q ^ B) p := by
+        have hp_dvd : p ∣ u₁ * p ^ a := by
+          rw [← Nat.sub_add_cancel ha_ge1, pow_succ']
+          exact dvd_mul_of_dvd_right (dvd_mul_right p _) u₁
+        have hqB_cop_p : Nat.Coprime (q ^ B) p := hcop.symm.pow_left B
+        have hmod : u₁ * p ^ a + q ^ B ≡ q ^ B [MOD p] := by
+          obtain ⟨t, ht⟩ := hp_dvd
+          rw [ht]
+          change (p * t + q ^ B) % p = q ^ B % p
+          rw [Nat.add_comm, Nat.add_mul_mod_self_left]
+        have hgcd : Nat.gcd p (u₁ * p ^ a + q ^ B) = Nat.gcd p (q ^ B) := by
+          rw [Nat.gcd_rec p (u₁ * p ^ a + q ^ B), Nat.gcd_rec p (q ^ B), hmod]
+        exact (Nat.coprime_iff_gcd_eq_one.2 (hgcd.trans hqB_cop_p.symm.gcd_eq_one)).symm
+      have hcop_q : Nat.Coprime (u₁ * p ^ a + q ^ B) q := by
+        have hq_dvd : q ∣ q ^ B := by
+          rw [← Nat.sub_add_cancel hB_ge, pow_succ']
+          exact dvd_mul_right q _
+        have hpa_cop_q : Nat.Coprime (u₁ * p ^ a) q := hcop_u₁_q.mul_left (hcop.pow_left a)
+        have hmod : u₁ * p ^ a + q ^ B ≡ u₁ * p ^ a [MOD q] := by
+          obtain ⟨t, ht⟩ := hq_dvd
+          rw [ht]
+          change (u₁ * p ^ a + q * t) % q = (u₁ * p ^ a) % q
+          rw [Nat.add_mul_mod_self_left]
+        have hgcd : Nat.gcd q (u₁ * p ^ a + q ^ B) = Nat.gcd q (u₁ * p ^ a) := by
+          rw [Nat.gcd_rec q (u₁ * p ^ a + q ^ B), Nat.gcd_rec q (u₁ * p ^ a), hmod]
+        exact (Nat.coprime_iff_gcd_eq_one.2 (hgcd.trans hpa_cop_q.symm.gcd_eq_one)).symm
+      exact hcop_p.mul_right hcop_q
+    · have hT_dvd_a : T ∣ a + shift_a := by
+        have hsum_mod : a + shift_a ≡ r + shift_a [MOD T] := ha_mod.add_right shift_a
+        have hr_eq : r + shift_a = T ∨ r + shift_a = 0 := by
+          dsimp [r]
+          split_ifs with hs1
+          · left; omega
+          · right; omega
+        have h0mod : r + shift_a ≡ 0 [MOD T] := by
+          rcases hr_eq with hT_eq | h0_eq
+          · rw [hT_eq]; exact Nat.modEq_zero_iff_dvd.2 dvd_rfl
+          · rw [h0_eq]
+        exact Nat.modEq_zero_iff_dvd.1 (hsum_mod.trans h0mod)
+      have hT_dvd_B : T ∣ B := Nat.modEq_zero_iff_dvd.1 hB_mod
+      obtain ⟨ka, hka⟩ := hT_dvd_a
+      obtain ⟨kB, hkB⟩ := hT_dvd_B
+      have hpa_mod : p ^ (a + shift_a) ≡ 1 [MOD P] := by
+        rw [hka, pow_mul]
+        have hpt := Nat.ModEq.pow_totient hpP
+        simpa [T] using hpt.pow ka
+      have hqB_mod : q ^ B ≡ 1 [MOD P] := by
+        rw [hkB, pow_mul]
+        have hqt := Nat.ModEq.pow_totient hqP
+        simpa [T] using hqt.pow kB
+      have hmul_mod : p ^ shift_a * (u₁ * p ^ a + q ^ B) ≡ p ^ e_p * q ^ e_q [MOD P] := by
+        calc p ^ shift_a * (u₁ * p ^ a + q ^ B)
+            = u₁ * p ^ (a + shift_a) + p ^ shift_a * q ^ B := by
+              rw [mul_add, pow_add]; ring
+          _ ≡ u₁ * 1 + p ^ shift_a * 1 [MOD P] :=
+              (hpa_mod.mul_left u₁).add (hqB_mod.mul_left (p ^ shift_a))
+          _ = p ^ e_p * q ^ e_q := by simpa using hsmooth
+      have hcop_smooth : Nat.Coprime P (p ^ e_p * q ^ e_q) :=
+        (hpP.symm.pow_right e_p).mul_right (hqP.symm.pow_right e_q)
+      have hcop_mul : Nat.Coprime P (p ^ shift_a * (u₁ * p ^ a + q ^ B)) := by
+        have hgcd : Nat.gcd P (p ^ shift_a * (u₁ * p ^ a + q ^ B)) = Nat.gcd P (p ^ e_p * q ^ e_q) := by
+          rw [Nat.gcd_rec P _, Nat.gcd_rec P (p ^ e_p * q ^ e_q), hmul_mod]
+        exact Nat.coprime_iff_gcd_eq_one.2 (hgcd.trans hcop_smooth.gcd_eq_one)
+      exact hcop_mul.coprime_dvd_right (dvd_mul_left _ _)
+  let State := { x : ℕ × ℕ // 0 < x.2 ∧ Nat.Coprime x.2 (p * q) ∧ ¬ Representable p q x.1 }
+  let stepNext : State → State := fun prev =>
+    let n_next := Classical.choose (hstep prev.1.1 prev.1.2 prev.2.1 prev.2.2.1)
+    have hn := Classical.choose_spec (hstep prev.1.1 prev.1.2 prev.2.1 prev.2.2.1)
+    ⟨(n_next, prev.1.2 * n_next), mul_pos prev.2.1 (by omega),
+      prev.2.2.1.mul_left hn.2.1, hn.2.2.2⟩
+  let step0 : State :=
+    let n0 := Classical.choose (hstep 0 1 (by norm_num) (Nat.coprime_one_left _))
+    have hn0 := Classical.choose_spec (hstep 0 1 (by norm_num) (Nat.coprime_one_left _))
+    ⟨(n0, n0), by omega, hn0.2.1, hn0.2.2.2⟩
+  let stepState : ℕ → State := fun k => Nat.rec step0 (fun _ prev => stepNext prev) k
+  let seq : ℕ → ℕ := fun k => (stepState k).1.1
+  have hstep_succ : ∀ k : ℕ, stepState (k + 1) = stepNext (stepState k) := fun _ => rfl
+  have hlt_succ : ∀ k : ℕ, seq k < seq (k + 1) := by
+    intro k
+    change (stepState k).1.1 < (stepState (k + 1)).1.1
+    rw [hstep_succ]
+    exact (Classical.choose_spec (hstep (stepState k).1.1 (stepState k).1.2
+      (stepState k).2.1 (stepState k).2.2.1)).1
+  have hmono : StrictMono seq := strictMono_nat_of_lt_succ hlt_succ
+  have hdvd_self : ∀ k : ℕ, seq k ∣ (stepState k).1.2 := by
+    intro k
+    cases k with
+    | zero => exact dvd_rfl
+    | succ k' =>
+      change (stepState (k' + 1)).1.1 ∣ (stepState (k' + 1)).1.2
+      rw [hstep_succ]
+      exact dvd_mul_left _ _
+  have hdvd_le : ∀ i j : ℕ, i ≤ j → seq i ∣ (stepState j).1.2 := by
+    intro i j hij
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hij
+    induction d with
+    | zero => simpa using hdvd_self i
+    | succ d ih =>
+      have h1 : seq i ∣ (stepState (i + d)).1.2 := ih (by omega)
+      rw [Nat.add_succ, hstep_succ]
+      exact h1.trans (dvd_mul_right _ _)
+  have hcop_lt : ∀ i j : ℕ, i < j → Nat.Coprime (seq i) (seq j) := by
+    intro i j hij
+    cases j with
+    | zero => omega
+    | succ j' =>
+      have hdiv : seq i ∣ (stepState j').1.2 := hdvd_le i j' (by omega)
+      have hcop_j : Nat.Coprime (stepState j').1.2 (seq (j' + 1)) := by
+        change Nat.Coprime (stepState j').1.2 (stepState (j' + 1)).1.1
+        rw [hstep_succ]
+        exact (Classical.choose_spec (hstep (stepState j').1.1 (stepState j').1.2
+          (stepState j').2.1 (stepState j').2.2.1)).2.2.1
+      exact hcop_j.coprime_dvd_left hdiv
+  refine ⟨Set.range seq, Set.infinite_range_of_injective hmono.injective, ?_, ?_⟩
+  · intro x hx y hy hne
+    rcases hx with ⟨i, rfl⟩
+    rcases hy with ⟨j, rfl⟩
+    rcases lt_or_gt_of_ne (fun heq => hne (congrArg seq heq)) with hij | hji
+    · exact hcop_lt i j hij
+    · exact (hcop_lt j i hji).symm
+  · rintro _ ⟨k, rfl⟩
+    exact (stepState k).2.2.2
+
+theorem erdos_1110_5_2 :
+    ∃ A : Set ℕ, A.Infinite ∧ A.Pairwise Nat.Coprime ∧
+      ∀ n ∈ A, ¬ Representable 5 2 n :=
+  erdos_1110_of_euler_family 5 2 (by norm_num) (by norm_num) (by decide)
+    11 (by norm_num) (by decide) 55 4 56 (by norm_num) (by norm_num) (by norm_num)
+    1 0 4 (by norm_num) (by norm_num) (fun _ _ ha _ h1 h2 => not_representable_5_2_family ha h1 h2)
+
+theorem erdos_1110_9_2 :
+    ∃ A : Set ℕ, A.Infinite ∧ A.Pairwise Nat.Coprime ∧
+      ∀ n ∈ A, ¬ Representable 9 2 n :=
+  erdos_1110_of_euler_family 9 2 (by norm_num) (by norm_num) (by decide)
+    31 (by norm_num) (by decide) 279 8 400 (by norm_num) (by norm_num) (by norm_num)
+    0 0 5 (by norm_num) (by norm_num) (fun _ _ ha _ h1 h2 => not_representable_9_2_family ha h1 h2)
+
+theorem erdos_1110_5_3 :
+    ∃ A : Set ℕ, A.Infinite ∧ A.Pairwise Nat.Coprime ∧
+      ∀ n ∈ A, ¬ Representable 5 3 n :=
+  erdos_1110_of_euler_family 5 3 (by norm_num) (by norm_num) (by decide)
+    4 (by norm_num) (by decide) 5 1 21 (by norm_num) (by norm_num) (by norm_num)
+    0 1 0 (by norm_num) (by norm_num)
+      (fun _ _ ha _ h1 h2 => not_representable_5_3_family ha (by simpa using h1) (by simpa using h2))
+
+/-- Complete unconditional resolution of Erdős Problem 1110 (`erdos_1110`). -/
+theorem erdos_1110 :
+    ∀ (p q : ℕ), q < p → 2 ≤ q →
+      Nat.Coprime p q → ¬(p = 3 ∧ q = 2) →
+      ∃ A : Set ℕ, A.Infinite ∧ A.Pairwise Nat.Coprime ∧
+        ∀ n ∈ A, ¬Representable p q n := by
+  intro p q hqp hq hcop h32
+  by_cases h52 : p = 5 ∧ q = 2
+  · rcases h52 with ⟨rfl, rfl⟩
+    exact erdos_1110_5_2
+  · by_cases h92 : p = 9 ∧ q = 2
+    · rcases h92 with ⟨rfl, rfl⟩
+      exact erdos_1110_9_2
+    · by_cases h53 : p = 5 ∧ q = 3
+      · rcases h53 with ⟨rfl, rfl⟩
+        exact erdos_1110_5_3
+      · exact erdos_1110_except_three_pairs p q hqp hq hcop h32 h52 h92 h53
 
 end Erdos1110Solution

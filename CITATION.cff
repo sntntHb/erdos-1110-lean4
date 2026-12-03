@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this Lean 4 formalization, please cite it using these metadata."
-title: "Erdős Problem #1110 in Lean 4: Unconditional Reduction to Three Pairs (5,2), (9,2), (5,3), Erdős–Lewin Non-Representability, and Universal 2D Frobenius Theorem"
+title: "Erdős Problem #1110 in Lean 4: Complete Unconditional Resolution via q-Adic Antichain Descent and Euler-Totient Modular Power-Ratio Density"
 authors:
   - family-names: "Takeyama"
     given-names: "Keito"
-version: 1.1.0
+version: 2.0.0
 date-released: 2026-12-03
 repository-code: "https://github.com/sntntHb/erdos-1110-lean4"
 license: MIT
@@ -12,6 +12,7 @@ keywords:
   - "Erdős Problem #1110"
   - "d-complete sequences"
   - "p^k q^l representations"
+  - "q-adic antichain descent"
   - "Universal 2D Frobenius Theorem"
   - "Lean 4"
   - "formal verification"

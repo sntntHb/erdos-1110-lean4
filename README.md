@@ -1,5 +1,9 @@
 # Erdős Problem #1110 in Lean 4 (`v2.0.0`)
 
+[![Verify Lean 4](https://github.com/sntntHb/erdos-1110-lean4/actions/workflows/verify.yml/badge.svg)](https://github.com/sntntHb/erdos-1110-lean4/actions/workflows/verify.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24770250.svg)](https://doi.org/10.5281/zenodo.24770250)
+[![Concept DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24770249.svg)](https://doi.org/10.5281/zenodo.24770249)
+
 Complete, unconditional, standalone Mathlib-only Lean 4 (`v4.33.1`) formalization of **Erdős Problem #1110** (`FormalConjectures.ErdosProblems.erdos_1110`), verified with **zero `sorry`**, **zero compiler warnings**, **zero `native_decide`**, and **only standard Lean axioms** (`propext`, `Classical.choice`, `Quot.sound`).
 
 > **Full Resolution (`v2.0.0`):** `erdos_1110` is proved unconditionally for **all** coprime pairs $(p, q)$ with $2 \le q < p$ and $(p, q) \neq (3, 2)$, including the three critical high-entropy pairs **$(5, 2)$, $(9, 2)$, and $(5, 3)$** (`erdos_1110_5_2`, `erdos_1110_9_2`, `erdos_1110_5_3`). Zero open pairs remain.

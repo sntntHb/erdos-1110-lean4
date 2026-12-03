@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization, please cite it using these metadata."
+title: "Erdős Problem #1110 in Lean 4: Unconditional Reduction to Three Pairs (5,2), (9,2), (5,3) and Full Erdős–Lewin Non-Representability"
+authors:
+  - family-names: "Takeyama"
+    given-names: "Keito"
+version: 1.0.0
+date-released: 2026-12-03
+repository-code: "https://github.com/sntntHb/erdos-1110-lean4"
+license: MIT
+keywords:
+  - "Erdős Problem #1110"
+  - "d-complete sequences"
+  - "p^k q^l representations"
+  - "Lean 4"
+  - "formal verification"

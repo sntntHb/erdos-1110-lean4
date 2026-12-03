@@ -1,8 +1,8 @@
-# Erdős Problem #1110 in Lean 4 (`v1.0.0`)
+# Erdős Problem #1110 in Lean 4 (`v1.1.0`)
 
 Standalone Mathlib-only Lean 4 (`v4.33.1`) formalization of **Erdős Problem #1110** (`FormalConjectures.ErdosProblems.erdos_1110`), verified with **zero `sorry`**, **zero compiler warnings**, **zero `native_decide`**, and **only standard Lean axioms** (`propext`, `Classical.choice`, `Quot.sound`).
 
-> **Scope & Open Status Note:** In `v1.0.0`, `erdos_1110_except_three_pairs` unconditionally proves the existence of an infinite **pairwise coprime** set of non-representable integers for **all** coprime pairs $(p, q)$ with $2 \le q < p$ except the known $d$-complete pair $(3, 2)$ and the three critical high-entropy pairs **$(5, 2)$, $(9, 2)$, and $(5, 3)$** (matching the reduction boundary of Yu–Chen 2022). In addition, `erdos_lewin_infinite_nonrep` unconditionally proves `{n : ℕ | ¬ Representable p q n}.Infinite` for **all** coprime $2 \le q < p$ with $(p, q) \neq (3, 2)$, including $(5, 2)$, $(9, 2)$, and $(5, 3)$. Closing pairwise-coprime infinite non-representability for the three remaining critical pairs $(5, 2)$, $(9, 2)$, and $(5, 3)$ remains **open** in `v1.0.0` and is under active investigation.
+> **Scope & Open Status Note:** In `v1.1.0`, `erdos_1110_except_three_pairs` unconditionally proves the existence of an infinite **pairwise coprime** set of non-representable integers for **all** coprime pairs $(p, q)$ with $2 \le q < p$ except the known $d$-complete pair $(3, 2)$ and the three critical high-entropy pairs **$(5, 2)$, $(9, 2)$, and $(5, 3)$** (matching the reduction boundary of Yu–Chen 2022). In addition, `erdos_lewin_infinite_nonrep` unconditionally proves `{n : ℕ | ¬ Representable p q n}.Infinite` for **all** coprime $2 \le q < p$ with $(p, q) \neq (3, 2)$, including $(5, 2)$, $(9, 2)$, and $(5, 3)$, and Section 7 establishes the **Universal 2D Frobenius Theorem** for all coprime $p, q \ge 2$ and all finite lower sets $F \subset \mathbb{N}^2$. Closing pairwise-coprime infinite non-representability for the three remaining critical pairs $(5, 2)$, $(9, 2)$, and $(5, 3)$ remains **open** in `v1.1.0` and is under active investigation.
 
 ## Exact Specification Match
 
@@ -31,6 +31,14 @@ def Representable (p q n : ℕ) : Prop :=
    For **all** coprime pairs $2 \le q < p$ with $(p, q) \neq (3, 2)$ (including $(5, 2)$, $(9, 2)$, and $(5, 3)$):
    $$\{n \in \mathbb{N} \mid \neg \mathrm{Representable}\; p\; q\; n\} \text{ is infinite},$$
    via Erdős–Lewin scale invariance `Representable p q (p^a * n) ↔ Representable p q n` applied to explicit non-representable witnesses (`3` for `(5, 2)`, `5` for `(9, 2)`, and `2` for `(5, 3)`).
+3. **Universal 2D Frobenius Theorem (`Section 7`, new in `v1.1.0`)**
+   - **`not_semigroupSum_outside_lowerSet`**: For **all** coprime $p, q \ge 2$ and **all** finite lower sets (order ideals) $F \subset \mathbb{N}^2$, the 2D Frobenius threshold
+     $$N(F) = (p - 1)(q - 1)\sum_{(k, l) \in F} p^k q^l - 1$$
+     cannot be written as any nonnegative integer linear combination $\sum_{(k, l) \notin F} c_{k,l} p^k q^l$, proved unconditionally via the exact 2D telescoping recurrence `frobNumZ_recurrence` and strong induction on $|F|$.
+   - **`antichain_lstrip_of_sum_eq_frobNum`**: Forced L-strip localization — any divisibility antichain summing to $N(F)$ must pick an element $(k_0, l_0) \in F$, trapping all remaining summands in $([0, k_0) \times (l_0, \infty)) \cup ((k_0, \infty) \times [0, l_0))$.
+   - **`threshold_frobNum_requires_small_term`**: Generalization of Blecksmith–McCallum–Selfridge (1998, Theorem 2) from $(3, 2)$ to **all** coprime $(p, q)$ and all thresholds $m \ge 1$.
+   - **`frobNum_rect`**: Rectangular closed form $N([0, K) \times [0, L)) = p^K q^L - p^K - q^L$.
+   - **`not_representable_frobenius_one`** & **`not_representable_frobenius_two`**: Uniform non-computational proofs that $pq - p - q$ (for all coprime $2 \le q < p$, $(p, q) \neq (3, 2)$) and $pq^2 - p - q^2$ (for all coprime $2 \le q$, $q + 2 \le p$, including $(5, 2), (9, 2), (5, 3)$) are non-representable.
 
 ## Audit Summary (`-j 1`)
 
@@ -44,13 +52,13 @@ STATIC_SCAN_OK (0 forbidden tokens)
 COMPILE_EXIT_CODE=0
 
 === 3. AXIOM AUDIT (Lean.collectAxioms) ===
-AXIOMS_OK decls=140 allowed=[propext, Classical.choice, Quot.sound]
+AXIOMS_OK decls=217 allowed=[propext, Classical.choice, Quot.sound]
 AUDIT_EXIT_CODE=0
 ```
 
 ## Repository Contents
 
-- `Erdos1110Solution.lean` — Standalone Mathlib-only Lean 4 (`v4.33.1`) formalization (1,220 lines, 140 audited declarations).
+- `Erdos1110Solution.lean` — Standalone Mathlib-only Lean 4 (`v4.33.1`) formalization (1,821 lines, 217 audited declarations).
 - `run_lean_audit_j1.py` — Single-threaded (`-j 1`) forbidden-token scanner, Lean compiler check, and `Lean.collectAxioms` auditor.
 - `erdos_1110_audit_output.txt` — Recorded `-j 1` verification output.
 - `erdos_abc_arsenal_scout.py` & `erdos_abc_arsenal_scout_output.txt` — Numerical scouting script and output (entropy thresholds, modular obstructions, DP density measurements).

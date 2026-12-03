@@ -32,6 +32,15 @@ The definitions `Gamma` and `Representable` below match `Erdos246.Gamma` and
 2. `erdos_lewin_infinite_nonrep`: For ALL coprime `2 ≤ q < p` with `(p, q) ≠ (3, 2)` (including
    `(5, 2)`, `(9, 2)`, `(5, 3)`), `{n : ℕ | ¬ Representable p q n}.Infinite` via Erdős–Lewin
    scale invariance `Representable p q (p^a * n) ↔ Representable p q n`.
+3. **Universal 2D Frobenius Theorem (Section 7)**:
+   * `not_semigroupSum_outside_lowerSet`: For ALL coprime `p, q ≥ 2` and ALL finite lower sets
+     `F ⊂ ℕ²`, `frobNumZ p q F = (p - 1)(q - 1) * (∑_{(k,l) ∈ F} p^k q^l) - 1` cannot be written as
+     a nonnegative integer combination of terms `p^k q^l` with `(k, l) ∉ F`.
+   * Corollaries: `antichain_lstrip_of_sum_eq_frobNum` (forced L-strip localization),
+     `threshold_frobNum_requires_small_term` (generalizing Blecksmith–McCallum–Selfridge 1998
+     Theorem 2 to all coprime `(p, q)`), `frobNum_rect`, `not_representable_frobenius_one`
+     (`¬ Representable p q (p * q - p - q)`), and `not_representable_frobenius_two`
+     (`¬ Representable p q (p * q^2 - p - q^2)` for all coprime `2 ≤ q`, `q + 2 ≤ p`).
 -/
 
 namespace Erdos1110Solution
@@ -1216,5 +1225,613 @@ theorem erdos_lewin_infinite_nonrep (p q : ℕ) (hqp : q < p) (hq : 2 ≤ q)
       · obtain ⟨A, hA_inf, _, hA_nrep⟩ :=
           erdos_1110_except_three_pairs p q hqp hq hcop h32 h52 h92 h53
         exact hA_inf.mono hA_nrep
+
+/-! ## Section 7: Universal 2D Frobenius Theorem and Corollaries -/
+
+/-- A finite subset `F ⊆ ℕ × ℕ` is a lower set (order ideal) if whenever `(k, l) ∈ F` and
+`k' ≤ k`, `l' ≤ l`, then `(k', l') ∈ F`. -/
+def IsLowerSet (F : Finset (ℕ × ℕ)) : Prop :=
+  ∀ x ∈ F, ∀ y : ℕ × ℕ, y.1 ≤ x.1 → y.2 ≤ x.2 → y ∈ F
+
+/-- The sum `∑_{(k, l) ∈ F} p^k q^l` over a finite set `F ⊆ ℕ × ℕ`. -/
+def lowerSetSum (p q : ℕ) (F : Finset (ℕ × ℕ)) : ℕ :=
+  ∑ x ∈ F, p ^ x.1 * q ^ x.2
+
+/-- The generalized 2D Frobenius threshold in `ℤ`: `(p - 1)(q - 1) * S(F) - 1`. -/
+def frobNumZ (p q : ℕ) (F : Finset (ℕ × ℕ)) : ℤ :=
+  ((p : ℤ) - 1) * ((q : ℤ) - 1) * (lowerSetSum p q F : ℤ) - 1
+
+/-- The generalized 2D Frobenius threshold in `ℕ` (well-defined whenever `F` is nonempty and `p, q ≥ 2`). -/
+def frobNum (p q : ℕ) (F : Finset (ℕ × ℕ)) : ℕ :=
+  (p - 1) * (q - 1) * lowerSetSum p q F - 1
+
+/-- The rectangular lower set `[0, K) × [0, L)`. -/
+def rectLowerSet (K L : ℕ) : Finset (ℕ × ℕ) :=
+  Finset.range K ×ˢ Finset.range L
+
+/-- The threshold lower set `{(k, l) : p^k q^l ≤ m}`. -/
+def thresholdLowerSet (p q m : ℕ) : Finset (ℕ × ℕ) :=
+  (Finset.range (m + 1) ×ˢ Finset.range (m + 1)).filter (fun x => p ^ x.1 * q ^ x.2 ≤ m)
+
+lemma finset_nat_eq_range_of_downward {S : Finset ℕ}
+    (hS : ∀ a ∈ S, ∀ b ≤ a, b ∈ S) : S = Finset.range S.card := by
+  have hsub : S ⊆ Finset.range S.card := by
+    intro a ha
+    have hr : Finset.range (a + 1) ⊆ S := fun b hb =>
+      hS a ha b (Nat.lt_succ_iff.1 (Finset.mem_range.1 hb))
+    have hc : (Finset.range (a + 1)).card ≤ S.card := Finset.card_le_card hr
+    rw [Finset.card_range] at hc
+    exact Finset.mem_range.2 hc
+  exact Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_range])
+
+lemma int_sub_one_mul_geom_sum (p k : ℕ) :
+    ((p : ℤ) - 1) * (∑ i ∈ Finset.range k, (p : ℤ) ^ i) = (p : ℤ) ^ k - 1 := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ, mul_add, ih, pow_succ]
+    ring
+
+lemma frobNum_cast_eq_frobNumZ {p q : ℕ} (hp : 2 ≤ p) (hq : 2 ≤ q)
+    {F : Finset (ℕ × ℕ)} (hF : F.Nonempty) :
+    (frobNum p q F : ℤ) = frobNumZ p q F := by
+  obtain ⟨x, hx⟩ := hF
+  have hp_pos : 1 ≤ p := by omega
+  have hq_pos : 1 ≤ q := by omega
+  have hterm : 1 ≤ p ^ x.1 * q ^ x.2 :=
+    Nat.mul_pos (Nat.pow_pos hp_pos) (Nat.pow_pos hq_pos)
+  have hsum : 1 ≤ lowerSetSum p q F :=
+    hterm.trans (Finset.single_le_sum (f := fun x : ℕ × ℕ => p ^ x.1 * q ^ x.2)
+      (fun _ _ => Nat.zero_le _) hx)
+  have hp1 : 1 ≤ p - 1 := by omega
+  have hq1 : 1 ≤ q - 1 := by omega
+  have hprod : 1 ≤ (p - 1) * (q - 1) * lowerSetSum p q F :=
+    Nat.mul_pos (Nat.mul_pos hp1 hq1) hsum
+  rw [frobNum, frobNumZ, Nat.cast_sub hprod, Nat.cast_mul, Nat.cast_mul,
+    Nat.cast_sub hp_pos, Nat.cast_sub hq_pos]
+  simp
+
+lemma frobNumZ_recurrence (p q : ℕ) {F : Finset (ℕ × ℕ)}
+    (hL : IsLowerSet F) (hne : F.Nonempty) :
+    ∃ k₀ : ℕ, ∃ F' : Finset (ℕ × ℕ),
+      IsLowerSet F' ∧ F' ⊆ F ∧ F'.card < F.card ∧
+      (∀ k : ℕ, (k, 0) ∈ F ↔ k < k₀) ∧
+      (∀ x : ℕ × ℕ, (x.1, x.2 + 1) ∈ F ↔ x ∈ F') ∧
+      frobNumZ p q F = (q : ℤ) * frobNumZ p q F' + ((q : ℤ) - 1) * (p : ℤ) ^ k₀ := by
+  let F0 := F.filter (fun x => x.2 = 0)
+  let Fpos := F.filter (fun x => 0 < x.2)
+  let F' := Fpos.image (fun x => (x.1, x.2 - 1))
+  let Kset := F0.image Prod.fst
+  let k₀ := Kset.card
+  have h00_mem : (0, 0) ∈ F := by
+    obtain ⟨x, hx⟩ := hne
+    exact hL x hx (0, 0) (Nat.zero_le _) (Nat.zero_le _)
+  have h00_F0 : (0, 0) ∈ F0 := Finset.mem_filter.2 ⟨h00_mem, rfl⟩
+  have hF0_pos : 0 < F0.card := Finset.card_pos.2 ⟨(0, 0), h00_F0⟩
+  have hKset_down : ∀ a ∈ Kset, ∀ b ≤ a, b ∈ Kset := by
+    intro a ha b hba
+    rcases Finset.mem_image.1 ha with ⟨x, hx, rfl⟩
+    have hxF : x ∈ F := (Finset.mem_filter.1 hx).1
+    have hx2 : x.2 = 0 := (Finset.mem_filter.1 hx).2
+    refine Finset.mem_image.2 ⟨(b, 0), Finset.mem_filter.2 ⟨?_, rfl⟩, rfl⟩
+    exact hL x hxF (b, 0) hba (by omega)
+  have hKset_eq : Kset = Finset.range k₀ :=
+    finset_nat_eq_range_of_downward hKset_down
+  have hmem_zero : ∀ k : ℕ, (k, 0) ∈ F ↔ k < k₀ := by
+    intro k
+    rw [← Finset.mem_range, ← hKset_eq]
+    constructor
+    · intro hk
+      exact Finset.mem_image.2 ⟨(k, 0), Finset.mem_filter.2 ⟨hk, rfl⟩, rfl⟩
+    · intro hk
+      rcases Finset.mem_image.1 hk with ⟨x, hx, hxk⟩
+      have hxF : x ∈ F := (Finset.mem_filter.1 hx).1
+      have hx2 : x.2 = 0 := (Finset.mem_filter.1 hx).2
+      have hx_eq : x = (k, 0) := Prod.ext (by simpa using hxk) hx2
+      rwa [← hx_eq]
+  have hmem_F' : ∀ x : ℕ × ℕ, (x.1, x.2 + 1) ∈ F ↔ x ∈ F' := by
+    intro x
+    constructor
+    · intro hx
+      refine Finset.mem_image.2 ⟨(x.1, x.2 + 1), Finset.mem_filter.2 ⟨hx, by omega⟩, ?_⟩
+      ext <;> simp
+    · intro hx
+      rcases Finset.mem_image.1 hx with ⟨y, hy, hyx⟩
+      have hyF : y ∈ F := (Finset.mem_filter.1 hy).1
+      have hy2 : 0 < y.2 := (Finset.mem_filter.1 hy).2
+      have hfst : y.1 = x.1 := by
+        have h := congrArg Prod.fst hyx
+        simpa using h
+      have hsnd : y.2 = x.2 + 1 := by
+        have h := congrArg Prod.snd hyx
+        dsimp at h
+        omega
+      have hy_eq : y = (x.1, x.2 + 1) := Prod.ext hfst hsnd
+      rwa [← hy_eq]
+  have hF'_lower : IsLowerSet F' := by
+    intro x hx y hy1 hy2
+    rw [← hmem_F'] at hx ⊢
+    exact hL (x.1, x.2 + 1) hx (y.1, y.2 + 1) hy1 (Nat.add_le_add_right hy2 1)
+  have hF'_sub : F' ⊆ F := by
+    intro x hx
+    rw [← hmem_F'] at hx
+    exact hL (x.1, x.2 + 1) hx x le_rfl (Nat.le_succ _)
+  have hF'_card : F'.card < F.card := by
+    have hcard_split : F0.card + Fpos.card = F.card := by
+      have h := Finset.card_filter_add_card_filter_not (s := F) (p := fun x => x.2 = 0)
+      have hnot : F.filter (fun x => ¬ x.2 = 0) = Fpos := by
+        ext x
+        simp [Fpos, Nat.pos_iff_ne_zero]
+      rwa [hnot] at h
+    have hle : F'.card ≤ Fpos.card := Finset.card_image_le
+    omega
+  have hF0_sum : ∑ x ∈ F0, p ^ x.1 * q ^ x.2 = ∑ k ∈ Finset.range k₀, p ^ k := by
+    have hinj : Set.InjOn Prod.fst (F0 : Set (ℕ × ℕ)) := by
+      intro x hx y hy hxy
+      exact Prod.ext hxy ((Finset.mem_filter.1 hx).2.trans (Finset.mem_filter.1 hy).2.symm)
+    have hcongr : ∑ x ∈ F0, p ^ x.1 * q ^ x.2 = ∑ x ∈ F0, p ^ x.1 := by
+      refine Finset.sum_congr rfl fun x hx => ?_
+      rw [(Finset.mem_filter.1 hx).2, pow_zero, mul_one]
+    rw [hcongr, ← Finset.sum_image hinj]
+    change ∑ k ∈ Kset, p ^ k = ∑ k ∈ Finset.range k₀, p ^ k
+    rw [hKset_eq]
+  have hFpos_sum : ∑ x ∈ Fpos, p ^ x.1 * q ^ x.2 = q * lowerSetSum p q F' := by
+    have hinj : Set.InjOn (fun x : ℕ × ℕ => (x.1, x.2 - 1)) (Fpos : Set (ℕ × ℕ)) := by
+      intro x hx y hy hxy
+      have hx2 : 0 < x.2 := (Finset.mem_filter.1 hx).2
+      have hy2 : 0 < y.2 := (Finset.mem_filter.1 hy).2
+      have h1 : x.1 = y.1 := by
+        have h := congrArg Prod.fst hxy
+        simpa using h
+      have h2 : x.2 - 1 = y.2 - 1 := by
+        have h := congrArg Prod.snd hxy
+        simpa using h
+      exact Prod.ext h1 (by omega)
+    have hmul : q * lowerSetSum p q F' = ∑ y ∈ F', q * (p ^ y.1 * q ^ y.2) :=
+      Finset.mul_sum F' _ q
+    rw [hmul, Finset.sum_image hinj]
+    refine Finset.sum_congr rfl fun x hx => ?_
+    have hx2 : 0 < x.2 := (Finset.mem_filter.1 hx).2
+    have hqpow : q ^ x.2 = q * q ^ (x.2 - 1) := by
+      rw [← pow_succ', Nat.sub_add_cancel hx2]
+    rw [hqpow]
+    ring
+  have hS_split : lowerSetSum p q F = (∑ k ∈ Finset.range k₀, p ^ k) + q * lowerSetSum p q F' := by
+    have hsum_split := Finset.sum_filter_add_sum_filter_not
+      (s := F) (p := fun x => x.2 = 0) (f := fun x => p ^ x.1 * q ^ x.2)
+    have hnot : F.filter (fun x => ¬ x.2 = 0) = Fpos := by
+      ext x
+      simp [Fpos, Nat.pos_iff_ne_zero]
+    rw [hnot] at hsum_split
+    change (∑ x ∈ F0, p ^ x.1 * q ^ x.2) + ∑ x ∈ Fpos, p ^ x.1 * q ^ x.2 = lowerSetSum p q F at hsum_split
+    rw [← hsum_split, hF0_sum, hFpos_sum]
+  refine ⟨k₀, F', hF'_lower, hF'_sub, hF'_card, hmem_zero, hmem_F', ?_⟩
+  rw [frobNumZ, frobNumZ, hS_split]
+  push_cast
+  have hgeom : ((p : ℤ) - 1) * (∑ k ∈ Finset.range k₀, (p : ℤ) ^ k) = (p : ℤ) ^ k₀ - 1 :=
+    int_sub_one_mul_geom_sum p k₀
+  calc ((p : ℤ) - 1) * ((q : ℤ) - 1) *
+        ((∑ x ∈ Finset.range k₀, (p : ℤ) ^ x) + (q : ℤ) * (lowerSetSum p q F' : ℤ)) - 1
+      = ((q : ℤ) - 1) * (((p : ℤ) - 1) * ∑ x ∈ Finset.range k₀, (p : ℤ) ^ x) +
+          (q : ℤ) * (((p : ℤ) - 1) * ((q : ℤ) - 1) * (lowerSetSum p q F' : ℤ)) - 1 := by ring
+    _ = ((q : ℤ) - 1) * ((p : ℤ) ^ k₀ - 1) +
+          (q : ℤ) * (((p : ℤ) - 1) * ((q : ℤ) - 1) * (lowerSetSum p q F' : ℤ)) - 1 := by rw [hgeom]
+    _ = (q : ℤ) * (((p : ℤ) - 1) * ((q : ℤ) - 1) * (lowerSetSum p q F' : ℤ) - 1) +
+          ((q : ℤ) - 1) * (p : ℤ) ^ k₀ := by ring
+
+/-- **Universal 2D Frobenius Theorem**: For all coprime `p, q ≥ 2` and every finite lower set
+`F ⊆ ℕ × ℕ`, `frobNumZ p q F = (p - 1)(q - 1) * S(F) - 1` cannot be expressed as a nonnegative
+integer combination of terms `p^k q^l` with `(k, l) ∉ F`. -/
+theorem not_semigroupSum_outside_lowerSet {p q : ℕ} (_hp : 2 ≤ p) (hq : 2 ≤ q)
+    (hcop : Nat.Coprime p q) (F : Finset (ℕ × ℕ)) (hL : IsLowerSet F)
+    (s : Finset (ℕ × ℕ)) (hdisj : ∀ x ∈ s, x ∉ F) (c : ℕ × ℕ → ℕ) :
+    ((∑ x ∈ s, c x * (p ^ x.1 * q ^ x.2) : ℕ) : ℤ) ≠ frobNumZ p q F := by
+  induction hn : F.card using Nat.strong_induction_on generalizing F s c with
+  | h n ih =>
+    rcases F.eq_empty_or_nonempty with rfl | hne
+    · simp only [frobNumZ, lowerSetSum, Finset.sum_empty, Nat.cast_zero, mul_zero, zero_sub]
+      omega
+    · obtain ⟨k₀, F', hF'_lower, hF'_sub, hF'_card, hmem_zero, hmem_F', hrec⟩ :=
+        frobNumZ_recurrence p q hL hne
+      intro heq
+      let s0 := s.filter (fun x => x.2 = 0)
+      let spos := s.filter (fun x => 0 < x.2)
+      let s' := spos.image (fun x => (x.1, x.2 - 1))
+      let c' : ℕ × ℕ → ℕ := fun y => c (y.1, y.2 + 1)
+      let a : ℕ := ∑ x ∈ s0, c x * p ^ (x.1 - k₀)
+      let Y : ℕ := ∑ y ∈ s', c' y * (p ^ y.1 * q ^ y.2)
+      have hs0_k : ∀ x ∈ s0, k₀ ≤ x.1 := by
+        intro x hx
+        have hx_s : x ∈ s := (Finset.mem_filter.1 hx).1
+        have hx2 : x.2 = 0 := (Finset.mem_filter.1 hx).2
+        have hx_not : (x.1, 0) ∉ F := by
+          have : (x.1, 0) = x := Prod.ext rfl hx2.symm
+          rw [this]
+          exact hdisj x hx_s
+        by_contra hlt
+        exact hx_not ((hmem_zero x.1).2 (by omega))
+      have hs0_sum : ∑ x ∈ s0, c x * (p ^ x.1 * q ^ x.2) = a * p ^ k₀ := by
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun x hx => ?_
+        have hx2 : x.2 = 0 := (Finset.mem_filter.1 hx).2
+        have hxk : k₀ ≤ x.1 := hs0_k x hx
+        rw [hx2, pow_zero, mul_one, mul_assoc, ← pow_add, Nat.sub_add_cancel hxk]
+      have hspos_sum : ∑ x ∈ spos, c x * (p ^ x.1 * q ^ x.2) = q * Y := by
+        have hinj : Set.InjOn (fun x : ℕ × ℕ => (x.1, x.2 - 1)) (spos : Set (ℕ × ℕ)) := by
+          intro x hx y hy hxy
+          have hx2 : 0 < x.2 := (Finset.mem_filter.1 hx).2
+          have hy2 : 0 < y.2 := (Finset.mem_filter.1 hy).2
+          exact Prod.ext (by
+            have h := congrArg Prod.fst hxy
+            simpa using h) (by
+            have h := congrArg Prod.snd hxy
+            dsimp at h
+            omega)
+        have hmul : q * Y = ∑ y ∈ s', q * (c' y * (p ^ y.1 * q ^ y.2)) :=
+          Finset.mul_sum s' _ q
+        rw [hmul, Finset.sum_image hinj]
+        refine Finset.sum_congr rfl fun x hx => ?_
+        have hx2 : 0 < x.2 := (Finset.mem_filter.1 hx).2
+        have hx_succ : (x.1, x.2 - 1 + 1) = x := Prod.ext rfl (Nat.sub_add_cancel hx2)
+        have hqpow : q ^ x.2 = q * q ^ (x.2 - 1) := by
+          rw [← pow_succ', Nat.sub_add_cancel hx2]
+        dsimp [c']
+        rw [hx_succ, hqpow]
+        ring
+      have htotal : ∑ x ∈ s, c x * (p ^ x.1 * q ^ x.2) = a * p ^ k₀ + q * Y := by
+        have hsplit := Finset.sum_filter_add_sum_filter_not
+          (s := s) (p := fun x => x.2 = 0) (f := fun x => c x * (p ^ x.1 * q ^ x.2))
+        have hnot : s.filter (fun x => ¬ x.2 = 0) = spos := by
+          ext x
+          simp [spos, Nat.pos_iff_ne_zero]
+        rw [hnot] at hsplit
+        change ∑ x ∈ s0, c x * (p ^ x.1 * q ^ x.2) + ∑ x ∈ spos, c x * (p ^ x.1 * q ^ x.2) =
+          ∑ x ∈ s, c x * (p ^ x.1 * q ^ x.2) at hsplit
+        rw [← hsplit, hs0_sum, hspos_sum]
+      rw [htotal, hrec] at heq
+      have hdvd_mul : (q : ℤ) ∣ ((a : ℤ) - ((q : ℤ) - 1)) * (p : ℤ) ^ k₀ := by
+        refine ⟨(frobNumZ p q F' - (Y : ℤ)), ?_⟩
+        push_cast at heq
+        linarith
+      have hcopZ : IsCoprime (q : ℤ) ((p : ℤ) ^ k₀) := by
+        have hc := (hcop.symm.pow_right k₀).isCoprime
+        simpa using hc
+      have hdvd_diff : (q : ℤ) ∣ (a : ℤ) - ((q : ℤ) - 1) :=
+        hcopZ.dvd_of_dvd_mul_right hdvd_mul
+      rcases hdvd_diff with ⟨tz, htz⟩
+      have htz_nonneg : 0 ≤ tz := by
+        have ha_nonneg : (0 : ℤ) ≤ a := Int.natCast_nonneg a
+        have hq2 : (2 : ℤ) ≤ q := by omega
+        nlinarith
+      let t : ℕ := tz.toNat
+      have ht_cast : (t : ℤ) = tz := Int.toNat_of_nonneg htz_nonneg
+      have ha_eq : (a : ℤ) = ((q : ℤ) - 1) + (q : ℤ) * (t : ℤ) := by
+        rw [ht_cast]
+        linarith
+      have hred_mul : (q : ℤ) * ((t * p ^ k₀ + Y : ℕ) : ℤ) = (q : ℤ) * frobNumZ p q F' := by
+        push_cast at heq ⊢
+        rw [ha_eq] at heq
+        linarith
+      have hq_ne : (q : ℤ) ≠ 0 := by omega
+      have hred : ((t * p ^ k₀ + Y : ℕ) : ℤ) = frobNumZ p q F' :=
+        mul_left_cancel₀ hq_ne hred_mul
+      have hk0_not_F' : (k₀, 0) ∉ F' := by
+        intro hmem
+        exact ((hmem_zero k₀).1 (hF'_sub hmem)).false
+      have hs'_disj : ∀ y ∈ s', y ∉ F' := by
+        intro y hy hyF'
+        rcases Finset.mem_image.1 hy with ⟨x, hx, rfl⟩
+        have hx_s : x ∈ s := (Finset.mem_filter.1 hx).1
+        have hx2 : 0 < x.2 := (Finset.mem_filter.1 hx).2
+        have hxF : x ∈ F := by
+          have hx_in := (hmem_F' (x.1, x.2 - 1)).2 hyF'
+          have hxe : (x.1, x.2 - 1 + 1) = x := Prod.ext rfl (Nat.sub_add_cancel hx2)
+          rwa [hxe] at hx_in
+        exact hdisj x hx_s hxF
+      let s'' := insert (k₀, 0) s'
+      let c'' : ℕ × ℕ → ℕ := fun y =>
+        (if y = (k₀, 0) then t else 0) + (if y ∈ s' then c' y else 0)
+      have hs''_disj : ∀ y ∈ s'', y ∉ F' := by
+        intro y hy
+        rcases Finset.mem_insert.1 hy with rfl | hy'
+        · exact hk0_not_F'
+        · exact hs'_disj y hy'
+      have hs''_sum : ∑ y ∈ s'', c'' y * (p ^ y.1 * q ^ y.2) = t * p ^ k₀ + Y := by
+        have hsplit : ∑ y ∈ s'', c'' y * (p ^ y.1 * q ^ y.2) =
+            (∑ y ∈ s'', (if y = (k₀, 0) then t else 0) * (p ^ y.1 * q ^ y.2)) +
+            (∑ y ∈ s'', (if y ∈ s' then c' y else 0) * (p ^ y.1 * q ^ y.2)) := by
+          rw [← Finset.sum_add_distrib]
+          refine Finset.sum_congr rfl fun y _ => ?_
+          dsimp [c'']
+          ring
+        have h1 : ∑ y ∈ s'', (if y = (k₀, 0) then t else 0) * (p ^ y.1 * q ^ y.2) = t * p ^ k₀ := by
+          have hk0_mem : (k₀, 0) ∈ s'' := Finset.mem_insert_self (k₀, 0) s'
+          rw [← Finset.add_sum_erase s'' _ hk0_mem]
+          have hhead : (if (k₀, 0) = (k₀, 0) then t else 0) * (p ^ (k₀, 0).1 * q ^ (k₀, 0).2) =
+              t * p ^ k₀ := by simp
+          have htail : ∑ y ∈ s''.erase (k₀, 0),
+              (if y = (k₀, 0) then t else 0) * (p ^ y.1 * q ^ y.2) = 0 := by
+            refine Finset.sum_eq_zero fun y hy => ?_
+            have hne : y ≠ (k₀, 0) := (Finset.mem_erase.1 hy).1
+            simp [hne]
+          rw [hhead, htail, add_zero]
+        have h2 : ∑ y ∈ s'', (if y ∈ s' then c' y else 0) * (p ^ y.1 * q ^ y.2) = Y := by
+          have hs'_sub : s' ⊆ s'' := Finset.subset_insert (k₀, 0) s'
+          rw [← Finset.sum_subset hs'_sub]
+          · refine Finset.sum_congr rfl fun y hy => ?_
+            simp [hy]
+          · intro y _ hy_not
+            simp [hy_not]
+        rw [hsplit, h1, h2]
+      exact ih F'.card (hn ▸ hF'_card) F' hF'_lower s'' hs''_disj c'' rfl (by rw [hs''_sum]; exact hred)
+
+/-- Any finite subset of `Gamma p q` whose sum equals `frobNum p q F` (for a nonempty lower set
+`F`) must contain at least one element `(p^k * q^l)` with `(k, l) ∈ F`. -/
+lemma subset_gamma_intersects_lowerSet_of_sum_eq_frobNum {p q : ℕ} (hp : 2 ≤ p) (hq : 2 ≤ q)
+    (hcop : Nat.Coprime p q) {F : Finset (ℕ × ℕ)} (hL : IsLowerSet F) (hF : F.Nonempty)
+    {s : Finset ℕ} (hs : (s : Set ℕ) ⊆ Gamma p q) (hsum : s.sum id = frobNum p q F) :
+    ∃ x ∈ F, p ^ x.1 * q ^ x.2 ∈ s := by
+  classical
+  by_contra hnone
+  push Not at hnone
+  let expOf : ℕ → ℕ × ℕ := fun m =>
+    if hm : m ∈ s then (Classical.choose (hs hm), Classical.choose (Classical.choose_spec (hs hm)))
+    else (0, 0)
+  have hexp_eq : ∀ m ∈ s, p ^ (expOf m).1 * q ^ (expOf m).2 = m := by
+    intro m hm
+    dsimp [expOf]
+    rw [dif_pos hm]
+    exact (Classical.choose_spec (Classical.choose_spec (hs hm))).symm
+  let s_exp : Finset (ℕ × ℕ) := s.image expOf
+  have hinj : Set.InjOn expOf (s : Set ℕ) := by
+    intro m₁ hm₁ m₂ hm₂ heq
+    rw [← hexp_eq m₁ hm₁, ← hexp_eq m₂ hm₂, heq]
+  have hdisj : ∀ x ∈ s_exp, x ∉ F := by
+    intro x hx hxF
+    rcases Finset.mem_image.1 hx with ⟨m, hm, rfl⟩
+    have hm_eq : p ^ (expOf m).1 * q ^ (expOf m).2 = m := hexp_eq m hm
+    exact hnone (expOf m) hxF (hm_eq.symm ▸ hm)
+  have hsum_exp : ∑ x ∈ s_exp, 1 * (p ^ x.1 * q ^ x.2) = s.sum id := by
+    rw [Finset.sum_image hinj]
+    refine Finset.sum_congr rfl fun m hm => ?_
+    rw [one_mul, hexp_eq m hm]
+    rfl
+  have hZ : ((∑ x ∈ s_exp, 1 * (p ^ x.1 * q ^ x.2) : ℕ) : ℤ) = frobNumZ p q F := by
+    rw [hsum_exp, hsum, frobNum_cast_eq_frobNumZ hp hq hF]
+  exact not_semigroupSum_outside_lowerSet hp hq hcop F hL s_exp hdisj (fun _ => 1) hZ
+
+/-- **L-Strip Localization Corollary**: Every divisibility antichain `s ⊆ Gamma p q` summing to
+`frobNum p q F` intersects `F` at some `(k₀, l₀)`, forcing all other elements of `s` into the
+L-strip `([0, k₀) × (l₀, ∞)) ∪ ((k₀, ∞) × [0, l₀))`. -/
+lemma antichain_lstrip_of_sum_eq_frobNum {p q : ℕ} (hp : 2 ≤ p) (hq : 2 ≤ q)
+    (hcop : Nat.Coprime p q) {F : Finset (ℕ × ℕ)} (hL : IsLowerSet F) (hF : F.Nonempty)
+    {s : Finset ℕ} (hs : (s : Set ℕ) ⊆ Gamma p q) (hant : IsAntichain (· ∣ ·) (s : Set ℕ))
+    (hsum : s.sum id = frobNum p q F) :
+    ∃ x ∈ F, p ^ x.1 * q ^ x.2 ∈ s ∧
+      ∀ k l : ℕ, p ^ k * q ^ l ∈ s → p ^ k * q ^ l ≠ p ^ x.1 * q ^ x.2 →
+        (k < x.1 ∧ x.2 < l) ∨ (x.1 < k ∧ l < x.2) := by
+  obtain ⟨x, hxF, hx_mem⟩ :=
+    subset_gamma_intersects_lowerSet_of_sum_eq_frobNum hp hq hcop hL hF hs hsum
+  refine ⟨x, hxF, hx_mem, fun k l hmem hne => ?_⟩
+  have hp1 : 1 < p := by omega
+  have hq1 : 1 < q := by omega
+  have hnot1 : ¬ (k ≤ x.1 ∧ l ≤ x.2) := by
+    intro hle
+    have hd := (pow_mul_pow_dvd_iff hp1 hq1 hcop k l x.1 x.2).2 hle
+    exact hant hmem hx_mem hne hd
+  have hnot2 : ¬ (x.1 ≤ k ∧ x.2 ≤ l) := by
+    intro hle
+    have hd := (pow_mul_pow_dvd_iff hp1 hq1 hcop x.1 x.2 k l).2 hle
+    exact hant hx_mem hmem (Ne.symm hne) hd
+  omega
+
+/-- **Generalized Blecksmith–McCallum–Selfridge (1998) Theorem 2**: For ALL coprime `p, q ≥ 2` and
+all `m ≥ 1`, any `Gamma p q`-sum equaling `(p - 1)(q - 1) * (∑_{x ∈ Gamma p q, x ≤ m} x) - 1`
+must use at least one term `≤ m`. -/
+theorem threshold_frobNum_requires_small_term {p q m : ℕ} (hp : 2 ≤ p) (hq : 2 ≤ q)
+    (hcop : Nat.Coprime p q) (hm : 1 ≤ m) {s : Finset ℕ} (hs : (s : Set ℕ) ⊆ Gamma p q)
+    (hsum : s.sum id = frobNum p q (thresholdLowerSet p q m)) :
+    ∃ a ∈ s, a ≤ m := by
+  have hp1 : 1 ≤ p := by omega
+  have hq1 : 1 ≤ q := by omega
+  have hL : IsLowerSet (thresholdLowerSet p q m) := by
+    intro x hx y hy1 hy2
+    rw [thresholdLowerSet, Finset.mem_filter, Finset.mem_product,
+      Finset.mem_range, Finset.mem_range] at hx ⊢
+    refine ⟨⟨lt_of_le_of_lt hy1 hx.1.1, lt_of_le_of_lt hy2 hx.1.2⟩, ?_⟩
+    exact (Nat.mul_le_mul (Nat.pow_le_pow_right hp1 hy1) (Nat.pow_le_pow_right hq1 hy2)).trans hx.2
+  have hF : (thresholdLowerSet p q m).Nonempty := by
+    refine ⟨(0, 0), ?_⟩
+    rw [thresholdLowerSet, Finset.mem_filter, Finset.mem_product]
+    exact ⟨⟨Finset.mem_range.2 (Nat.succ_pos m), Finset.mem_range.2 (Nat.succ_pos m)⟩, by simpa using hm⟩
+  obtain ⟨x, hxF, hx_mem⟩ :=
+    subset_gamma_intersects_lowerSet_of_sum_eq_frobNum hp hq hcop hL hF hs hsum
+  rw [thresholdLowerSet, Finset.mem_filter] at hxF
+  exact ⟨p ^ x.1 * q ^ x.2, hx_mem, hxF.2⟩
+
+lemma rectLowerSet_isLowerSet (K L : ℕ) : IsLowerSet (rectLowerSet K L) := by
+  intro x hx y hy1 hy2
+  rw [rectLowerSet, Finset.mem_product, Finset.mem_range, Finset.mem_range] at hx ⊢
+  exact ⟨lt_of_le_of_lt hy1 hx.1, lt_of_le_of_lt hy2 hx.2⟩
+
+lemma frobNumZ_rect (p q K L : ℕ) :
+    frobNumZ p q (rectLowerSet K L) = (p : ℤ) ^ K * (q : ℤ) ^ L - (p : ℤ) ^ K - (q : ℤ) ^ L := by
+  have hsum : lowerSetSum p q (rectLowerSet K L) =
+      (∑ k ∈ Finset.range K, p ^ k) * (∑ l ∈ Finset.range L, q ^ l) := by
+    rw [lowerSetSum, rectLowerSet, Finset.sum_product, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [Finset.mul_sum]
+  rw [frobNumZ, hsum]
+  push_cast
+  have hp_geom := int_sub_one_mul_geom_sum p K
+  have hq_geom := int_sub_one_mul_geom_sum q L
+  calc ((p : ℤ) - 1) * ((q : ℤ) - 1) *
+        ((∑ k ∈ Finset.range K, (p : ℤ) ^ k) * (∑ l ∈ Finset.range L, (q : ℤ) ^ l)) - 1
+      = (((p : ℤ) - 1) * ∑ k ∈ Finset.range K, (p : ℤ) ^ k) *
+          (((q : ℤ) - 1) * ∑ l ∈ Finset.range L, (q : ℤ) ^ l) - 1 := by ring
+    _ = ((p : ℤ) ^ K - 1) * ((q : ℤ) ^ L - 1) - 1 := by rw [hp_geom, hq_geom]
+    _ = (p : ℤ) ^ K * (q : ℤ) ^ L - (p : ℤ) ^ K - (q : ℤ) ^ L := by ring
+
+lemma frobNum_rect {p q K L : ℕ} (hp : 2 ≤ p) (hq : 2 ≤ q) (hK : 1 ≤ K) (hL : 1 ≤ L) :
+    frobNum p q (rectLowerSet K L) = p ^ K * q ^ L - p ^ K - q ^ L := by
+  have hne : (rectLowerSet K L).Nonempty := by
+    refine ⟨(0, 0), ?_⟩
+    rw [rectLowerSet, Finset.mem_product, Finset.mem_range, Finset.mem_range]
+    exact ⟨hK, hL⟩
+  have hz : (frobNum p q (rectLowerSet K L) : ℤ) =
+      ((p ^ K * q ^ L - p ^ K - q ^ L : ℕ) : ℤ) := by
+    rw [frobNum_cast_eq_frobNumZ hp hq hne, frobNumZ_rect]
+    have hpK : 1 ≤ p ^ K := Nat.one_le_pow K p (by omega)
+    have hqL : 1 ≤ q ^ L := Nat.one_le_pow L q (by omega)
+    have hp2 : 2 ≤ p ^ K :=
+      hp.trans (by simpa using Nat.pow_le_pow_right (by omega : 1 ≤ p) hK)
+    have hq2 : 2 ≤ q ^ L :=
+      hq.trans (by simpa using Nat.pow_le_pow_right (by omega : 1 ≤ q) hL)
+    have hle1 : p ^ K ≤ p ^ K * q ^ L := Nat.le_mul_of_pos_right _ hqL
+    have hle2 : q ^ L ≤ p ^ K * q ^ L - p ^ K := by
+      have : p ^ K + q ^ L ≤ p ^ K * q ^ L := by nlinarith
+      omega
+    rw [Nat.cast_sub hle2, Nat.cast_sub hle1, Nat.cast_mul, Nat.cast_pow, Nat.cast_pow]
+  exact Int.ofNat.inj hz
+
+/-- **Uniform Frobenius Witness I**: For ALL coprime `2 ≤ q < p` with `(p, q) ≠ (3, 2)`,
+`p * q - p - q` is never representable (no case-splitting needed). -/
+theorem not_representable_frobenius_one {p q : ℕ} (hq : 2 ≤ q) (hqp : q < p)
+    (hcop : Nat.Coprime p q) (h32 : ¬(p = 3 ∧ q = 2)) :
+    ¬ Representable p q (p * q - p - q) := by
+  rintro ⟨s, hs, hant, hsum⟩
+  have hp : 2 ≤ p := by omega
+  have hfrob : frobNum p q (rectLowerSet 1 1) = p * q - p - q := by
+    simpa using frobNum_rect hp hq (K := 1) (L := 1) le_rfl le_rfl
+  have hne : (rectLowerSet 1 1).Nonempty := ⟨(0, 0), by simp [rectLowerSet]⟩
+  obtain ⟨x, hxF, hx_mem⟩ := subset_gamma_intersects_lowerSet_of_sum_eq_frobNum hp hq hcop
+    (rectLowerSet_isLowerSet 1 1) hne hs (hsum.trans hfrob.symm)
+  rw [rectLowerSet, Finset.mem_product, Finset.mem_range, Finset.mem_range] at hxF
+  have hx0 : x = (0, 0) := Prod.ext (by omega) (by omega)
+  rw [hx0, pow_zero, pow_zero, one_mul] at hx_mem
+  have hs_eq : s = {1} := by
+    ext y
+    constructor
+    · intro hy
+      rw [Finset.mem_singleton]
+      by_contra hy1
+      exact hant hx_mem hy (Ne.symm hy1) (one_dvd y)
+    · intro hy
+      rw [Finset.mem_singleton] at hy
+      exact hy ▸ hx_mem
+  rw [hs_eq, Finset.sum_singleton] at hsum
+  change 1 = p * q - p - q at hsum
+  have hle1 : p ≤ p * q := Nat.le_mul_of_pos_right p (by omega)
+  have hle2 : q ≤ p * q - p := by
+    have : p + q ≤ p * q := by nlinarith
+    omega
+  have hz : (1 : ℤ) = (p : ℤ) * (q : ℤ) - (p : ℤ) - (q : ℤ) := by
+    rw [← Nat.cast_mul, ← Nat.cast_sub hle1, ← Nat.cast_sub hle2]
+    exact_mod_cast hsum
+  have hfact : ((p : ℤ) - 1) * ((q : ℤ) - 1) = 2 := by linarith
+  have hq_lt : q < 3 := by
+    by_contra hq3
+    have hp4 : 4 ≤ p := by omega
+    have hmul6 : (6 : ℤ) ≤ ((p : ℤ) - 1) * ((q : ℤ) - 1) := by nlinarith
+    omega
+  have hq_val : q = 2 := by omega
+  have hp_val : p = 3 := by
+    subst hq_val
+    omega
+  exact h32 ⟨hp_val, hq_val⟩
+
+/-- **Uniform Frobenius Witness II**: For ALL coprime `2 ≤ q < p` with `q + 2 ≤ p` (including
+`(5, 2)`, `(9, 2)`, and `(5, 3)`!), `p * q^2 - p - q^2` is never representable. -/
+theorem not_representable_frobenius_two {p q : ℕ} (hq : 2 ≤ q) (hqp2 : q + 2 ≤ p)
+    (hcop : Nat.Coprime p q) :
+    ¬ Representable p q (p * q ^ 2 - p - q ^ 2) := by
+  rintro ⟨s, hs, hant, hsum⟩
+  have hp : 2 ≤ p := by omega
+  have hp1 : 1 < p := by omega
+  have hq1 : 1 < q := by omega
+  have hfrob : frobNum p q (rectLowerSet 1 2) = p * q ^ 2 - p - q ^ 2 := by
+    simpa using frobNum_rect hp hq (K := 1) (L := 2) le_rfl (by omega)
+  have hne : (rectLowerSet 1 2).Nonempty := ⟨(0, 0), by simp [rectLowerSet]⟩
+  obtain ⟨x, hxF, hx_mem, hstrip⟩ := antichain_lstrip_of_sum_eq_frobNum hp hq hcop
+    (rectLowerSet_isLowerSet 1 2) hne hs hant (hsum.trans hfrob.symm)
+  rw [rectLowerSet, Finset.mem_product, Finset.mem_range, Finset.mem_range] at hxF
+  have hx1_eq : x.1 = 0 := by omega
+  have hq2_ge : 4 ≤ q ^ 2 := by nlinarith
+  have hval_gt : q + 2 < p * q ^ 2 - p - q ^ 2 := by
+    have hp4 : 4 ≤ p := by omega
+    have : p + q ^ 2 + q + 2 < p * q ^ 2 := by nlinarith
+    omega
+  rcases (by omega : x.2 = 0 ∨ x.2 = 1) with hx2_eq | hx2_eq
+  · have hx0 : x = (0, 0) := Prod.ext hx1_eq hx2_eq
+    rw [hx0, pow_zero, pow_zero, one_mul] at hx_mem
+    have hs_eq : s = {1} := by
+      ext y
+      constructor
+      · intro hy
+        rw [Finset.mem_singleton]
+        by_contra hy1
+        exact hant hx_mem hy (Ne.symm hy1) (one_dvd y)
+      · intro hy
+        rw [Finset.mem_singleton] at hy
+        exact hy ▸ hx_mem
+    rw [hs_eq, Finset.sum_singleton] at hsum
+    change 1 = p * q ^ 2 - p - q ^ 2 at hsum
+    omega
+  · have hx0 : x = (0, 1) := Prod.ext hx1_eq hx2_eq
+    have hq_mem : q ∈ s := by simpa [hx0] using hx_mem
+    have h_others : ∀ y ∈ s.erase q, ∃ k : ℕ, 1 ≤ k ∧ y = p ^ k := by
+      intro y hy
+      rcases Finset.mem_erase.1 hy with ⟨hy_ne, hy_s⟩
+      obtain ⟨k, l, rfl⟩ := hs hy_s
+      have hkl := hstrip k l hy_s (by simpa [hx0] using hy_ne)
+      rw [hx1_eq, hx2_eq] at hkl
+      rcases hkl with ⟨hk0, _⟩ | ⟨hk_pos, hl0⟩
+      · omega
+      · refine ⟨k, hk_pos, ?_⟩
+        have hl : l = 0 := by omega
+        rw [hl, pow_zero, mul_one]
+    have hcard_erase : (s.erase q).card ≤ 1 := by
+      rw [Finset.card_le_one]
+      intro y₁ hy₁ y₂ hy₂
+      obtain ⟨k₁, _, hy₁_eq⟩ := h_others y₁ hy₁
+      obtain ⟨k₂, _, hy₂_eq⟩ := h_others y₂ hy₂
+      exact antichain_eq_of_eq_q_exp hp1 hq1 hcop hant
+        (Finset.mem_erase.1 hy₁).2 (Finset.mem_erase.1 hy₂).2
+        (k₁ := k₁) (k₂ := k₂) (l := 0) (by simpa using hy₁_eq) (by simpa using hy₂_eq)
+    rcases (s.erase q).eq_empty_or_nonempty with hemp | hne_er
+    · have hs_eq : s = {q} := by
+        have h := Finset.insert_erase hq_mem
+        rw [hemp] at h
+        exact h.symm
+      rw [hs_eq, Finset.sum_singleton] at hsum
+      change q = p * q ^ 2 - p - q ^ 2 at hsum
+      omega
+    · obtain ⟨y, hy⟩ := hne_er
+      have her_eq : s.erase q = {y} := finset_eq_singleton_of_card_le_one hcard_erase hy
+      have hsum_split : q + y = p * q ^ 2 - p - q ^ 2 := by
+        have h1 := Finset.add_sum_erase s id hq_mem
+        rw [her_eq, Finset.sum_singleton] at h1
+        change q + y = s.sum id at h1
+        exact h1.trans hsum
+      obtain ⟨k, hk1, rfl⟩ := h_others y hy
+      have h_eq : p * q ^ 2 = p + p ^ k + q ^ 2 + q := by
+        have hle1 : p ≤ p * q ^ 2 := Nat.le_mul_of_pos_right p (by omega)
+        have hle2 : q ^ 2 ≤ p * q ^ 2 - p := by
+          have : p + q ^ 2 ≤ p * q ^ 2 := by nlinarith
+          omega
+        omega
+      have hp_dvd_pk : p ∣ p ^ k := by
+        rw [← Nat.sub_add_cancel hk1, pow_succ']
+        exact dvd_mul_right p _
+      have hp_dvd_rhs : p ∣ q * (q + 1) := by
+        have hsub : p ∣ p * q ^ 2 - (p + p ^ k) :=
+          Nat.dvd_sub (dvd_mul_right p _) (Nat.dvd_add dvd_rfl hp_dvd_pk)
+        have hrem : p * q ^ 2 - (p + p ^ k) = q * (q + 1) := by
+          have : q * (q + 1) = q ^ 2 + q := by ring
+          omega
+        rwa [hrem] at hsub
+      have hp_dvd_q1 : p ∣ q + 1 := hcop.dvd_of_dvd_mul_left hp_dvd_rhs
+      have hp_le : p ≤ q + 1 := Nat.le_of_dvd (by omega) hp_dvd_q1
+      omega
 
 end Erdos1110Solution

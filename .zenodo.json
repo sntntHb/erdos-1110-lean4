@@ -1,12 +1,12 @@
 {
-  "title": "Erdős Problem #1110 in Lean 4: Unconditional Reduction to Three Pairs (5,2), (9,2), (5,3) and Full Erdős–Lewin Non-Representability",
+  "title": "Erdős Problem #1110 in Lean 4: Unconditional Reduction to Three Pairs (5,2), (9,2), (5,3), Erdős–Lewin Non-Representability, and Universal 2D Frobenius Theorem",
   "upload_type": "software",
   "creators": [
     {
       "name": "Takeyama, Keito"
     }
   ],
-  "description": "Standalone Mathlib-only Lean 4 (v4.33.1) formalization (zero sorry, zero warnings, zero native_decide, standard axioms [propext, Classical.choice, Quot.sound] only, 140 audited declarations) proving erdos_1110_except_three_pairs (closing all coprime 2 <= q < p except (3,2) and the three critical high-entropy pairs (5,2), (9,2), (5,3), matching the Yu-Chen 2022 theorem) and erdos_lewin_infinite_nonrep (infinite non-representable set for all coprime 2 <= q < p with (p,q) != (3,2)). Note: pairwise-coprime infinite non-representability for the three remaining pairs (5,2), (9,2), (5,3) remains OPEN in v1.0.0.",
+  "description": "Standalone Mathlib-only Lean 4 (v4.33.1) formalization v1.1.0 (zero sorry, zero warnings, zero native_decide, standard axioms [propext, Classical.choice, Quot.sound] only, 217 audited declarations) proving erdos_1110_except_three_pairs (closing all coprime 2 <= q < p except (3,2) and (5,2), (9,2), (5,3), matching Yu-Chen 2022), erdos_lewin_infinite_nonrep, and the Universal 2D Frobenius Theorem (not_semigroupSum_outside_lowerSet, L-strip localization, generalized BMS 1998 Theorem 2, and uniform non-representability of p*q-p-q and p*q^2-p-q^2). Pairwise-coprime infinite non-representability for (5,2), (9,2), (5,3) remains OPEN in v1.1.0.",
   "keywords": [
     "Erdos Problem 1110",
     "d-complete sequences",

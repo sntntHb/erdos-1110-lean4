@@ -4,7 +4,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24770250.svg)](https://doi.org/10.5281/zenodo.24770250)
 [![Concept DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24770249.svg)](https://doi.org/10.5281/zenodo.24770249)
 
-Complete, unconditional, standalone Mathlib-only Lean 4 (`v4.33.1`) formalization of **Erdős Problem #1110** (`FormalConjectures.ErdosProblems.erdos_1110`), verified with **zero `sorry`**, **zero compiler warnings**, **zero `native_decide`**, and **only standard Lean axioms** (`propext`, `Classical.choice`, `Quot.sound`).
+Complete, unconditional, standalone Mathlib-only Lean 4 (`v4.36.0`) formalization of **Erdős Problem #1110** (`FormalConjectures.ErdosProblems.erdos_1110`), verified with **zero `sorry`**, **zero compiler warnings**, **zero `native_decide`**, and **only standard Lean axioms** (`propext`, `Classical.choice`, `Quot.sound`).
 
 > **Full Resolution (`v2.0.0`):** `erdos_1110` is proved unconditionally for **all** coprime pairs $(p, q)$ with $2 \le q < p$ and $(p, q) \neq (3, 2)$, including the three critical high-entropy pairs **$(5, 2)$, $(9, 2)$, and $(5, 3)$** (`erdos_1110_5_2`, `erdos_1110_9_2`, `erdos_1110_5_3`). Zero open pairs remain.
 
@@ -61,15 +61,15 @@ AUDIT_EXIT_CODE=0
 
 ## Repository Contents
 
-- `Erdos1110Solution.lean` — Standalone Mathlib-only Lean 4 (`v4.33.1`) formalization (3,211 lines, 420 audited declarations).
+- `Erdos1110Solution.lean` — Standalone Mathlib-only Lean 4 (`v4.36.0`) formalization (420 audited declarations).
 - `run_lean_audit_j1.py` — Single-threaded (`-j 1`) forbidden-token scanner, Lean compiler check, and `Lean.collectAxioms` auditor.
 - `erdos_1110_audit_output.txt` — Recorded `-j 1` verification output.
 - `erdos_abc_arsenal_scout.py` & `erdos_abc_arsenal_scout_output.txt` — Numerical scouting script and output.
-- `lean-toolchain` — Pinned to `leanprover/lean4:v4.33.1`.
+- `lean-toolchain` — Pinned to `leanprover/lean4:v4.36.0`.
 
 ## Reproduce Locally
 
-Inside a Mathlib workspace pinned to `leanprover/lean4:v4.33.1` (e.g., `google-deepmind/formal-conjectures`):
+Inside a Mathlib workspace pinned to `leanprover/lean4:v4.36.0` (e.g., `google-deepmind/formal-conjectures`):
 
 ```bash
 lake env lean Erdos1110Solution.lean

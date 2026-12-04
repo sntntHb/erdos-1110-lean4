@@ -1,13 +1,15 @@
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Data.Nat.Choose.Central
-import Mathlib.Data.Nat.Choose.Factorization
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Data.Nat.Log
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Data.Nat.Prime.Factorial
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Order.Antichain
-import Mathlib.Tactic
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Nat.Choose.Central
+public import Mathlib.Data.Nat.Choose.Factorization
+public import Mathlib.Data.Nat.Choose.Sum
+public import Mathlib.Data.Nat.Log
+public import Mathlib.Data.Nat.Prime.Basic
+public import Mathlib.Data.Nat.Prime.Factorial
+public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.Order.Antichain
+public import Mathlib.Tactic
 
 /-!
 # Erdős Problem 1110 (`FormalConjectures.ErdosProblems.erdos_1110`)
@@ -44,6 +46,8 @@ The definitions `Gamma` and `Representable` below match `Erdos246.Gamma` and
      construction (`erdos_1110_of_euler_family`) yielding infinite pairwise coprime sets for all
      three remaining pairs, closing `erdos_1110` unconditionally.
 -/
+
+@[expose] public section
 
 namespace Erdos1110Solution
 
@@ -608,7 +612,7 @@ lemma card_gridAntichains_le_choose :
     ∀ s K L : ℕ, K + L = s → (gridAntichains K L).card ≤ (K + L).choose K := by
   intro s
   induction s using Nat.strong_induction_on with
-  | h s ih =>
+  | ind s ih =>
     intro K L hKL
     cases K with
     | zero =>
@@ -816,7 +820,7 @@ lemma card_representable_le_choose {p q : ℕ} (hp : 1 < p) (hq : 1 < q) (hcop :
     have hkl_spec : ∀ x ∈ s, x = p ^ (kl x).1 * q ^ (kl x).2 ∧ (kl x).1 < K ∧ (kl x).2 < L := by
       intro x hx
       dsimp [kl]
-      rw [dif_pos hx]
+      simp only [hx, ↓reduceDIte]
       exact Classical.choose_spec (hex_kl x hx)
     have hkl_inj : Set.InjOn kl (s : Set ℕ) := by
       intro x₁ hx₁ x₂ hx₂ heq
@@ -992,7 +996,7 @@ lemma centralBinom_le_pow_primeCounting (m : ℕ) (hm : 1 ≤ m) :
     exact Nat.pow_factorization_choose_le (by omega)
   calc (2 * m).choose m
       = ∏ r ∈ ((2 * m).choose m).primeFactors, r ^ (((2 * m).choose m).factorization r) := hprod
-    _ ≤ ∏ _r ∈ ((2 * m).choose m).primeFactors, (2 * m) := Finset.prod_le_prod' hterm
+    _ ≤ ∏ _r ∈ ((2 * m).choose m).primeFactors, (2 * m) := Finset.prod_le_prod hterm
     _ = (2 * m) ^ ((2 * m).choose m).primeFactors.card := Finset.prod_const _
     _ ≤ (2 * m) ^ ((Finset.Icc 1 (2 * m)).filter Nat.Prime).card :=
       Nat.pow_le_pow_right (by omega) (Finset.card_le_card hsub)
@@ -1429,7 +1433,7 @@ theorem not_semigroupSum_outside_lowerSet {p q : ℕ} (_hp : 2 ≤ p) (hq : 2 �
     (s : Finset (ℕ × ℕ)) (hdisj : ∀ x ∈ s, x ∉ F) (c : ℕ × ℕ → ℕ) :
     ((∑ x ∈ s, c x * (p ^ x.1 * q ^ x.2) : ℕ) : ℤ) ≠ frobNumZ p q F := by
   induction hn : F.card using Nat.strong_induction_on generalizing F s c with
-  | h n ih =>
+  | ind n ih =>
     rcases F.eq_empty_or_nonempty with rfl | hne
     · simp only [frobNumZ, lowerSetSum, Finset.sum_empty, Nat.cast_zero, mul_zero, zero_sub]
       omega
@@ -1582,7 +1586,7 @@ lemma subset_gamma_intersects_lowerSet_of_sum_eq_frobNum {p q : ℕ} (hp : 2 ≤
   have hexp_eq : ∀ m ∈ s, p ^ (expOf m).1 * q ^ (expOf m).2 = m := by
     intro m hm
     dsimp [expOf]
-    rw [dif_pos hm]
+    simp only [hm, ↓reduceDIte]
     exact (Classical.choose_spec (Classical.choose_spec (hs hm))).symm
   let s_exp : Finset (ℕ × ℕ) := s.image expOf
   have hinj : Set.InjOn expOf (s : Set ℕ) := by
@@ -1842,7 +1846,7 @@ lemma factor_out_prime_pow {q : ℕ} (hq : 2 ≤ q) :
     ∀ m : ℕ, 0 < m → ∃ v d : ℕ, 0 < d ∧ ¬(q ∣ d) ∧ m = q ^ v * d := by
   intro m
   induction m using Nat.strong_induction_on with
-  | h m ih =>
+  | ind m ih =>
     intro hm
     by_cases hd : q ∣ m
     · obtain ⟨m', rfl⟩ := hd
@@ -2629,7 +2633,7 @@ theorem not_representable_5_2_family {a B : ℕ} (ha : 1 ≤ a)
   · interval_cases L₀; all_goals omega
   · interval_cases L₀; all_goals omega
   · interval_cases L₀
-    all_goals first | omega | (interval_cases l₁; all_goals omega)
+    all_goals first | omega | (interval_cases l₁ <;> omega)
 
 theorem not_representable_9_2_family {a B : ℕ} (ha : 1 ≤ a)
     (h1 : 279 * 9 ^ a < 8 * 2 ^ B) (h2 : 8 * 2 ^ B < 400 * 9 ^ a) :
@@ -2674,7 +2678,7 @@ theorem not_representable_9_2_family {a B : ℕ} (ha : 1 ≤ a)
   · interval_cases L₀; all_goals omega
   · interval_cases L₀; all_goals omega
   · interval_cases L₀
-    all_goals first | omega | (interval_cases l₁; all_goals omega)
+    all_goals first | omega | (interval_cases l₁ <;> omega)
 
 theorem not_representable_5_3_family {a B : ℕ} (ha : 1 ≤ a)
     (h1 : 5 * 5 ^ a < 3 ^ B) (h2 : 3 ^ B < 21 * 5 ^ a) :
@@ -2716,7 +2720,7 @@ theorem not_representable_5_3_family {a B : ℕ} (ha : 1 ≤ a)
   · interval_cases L₀; all_goals omega
   · interval_cases L₀; all_goals omega
   · interval_cases L₀
-    all_goals first | omega | (interval_cases l₁; all_goals omega)
+    all_goals first | omega | (interval_cases l₁; omega)
 
 lemma exists_pow_ratio_modEq (p q : ℕ) (hp : 2 ≤ p) (hq : 2 ≤ q) (hcop : Nat.Coprime p q)
     (c₁ c₂ c₃ : ℕ) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) (hc₁₃ : c₁ < c₃)
@@ -3209,3 +3213,5 @@ theorem erdos_1110 :
       · exact erdos_1110_except_three_pairs p q hqp hq hcop h32 h52 h92 h53
 
 end Erdos1110Solution
+
+end

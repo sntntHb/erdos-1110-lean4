@@ -1,0 +1,107 @@
+version: "v0.4"
+
+project:
+  name: "Complete Resolution of Question 2 of Erdos Problem #1110"
+  description: >-
+    Unconditional, Mathlib-only Lean 4 (v4.36.0) formalization proving Question 2
+    of Erdos Problem #1110 (Erdos1110Solution.erdos_1110, matching
+    FormalConjectures.ErdosProblems.erdos_1110): for every coprime pair p > q >= 2
+    with (p, q) != (3, 2), there exists an infinite set A of pairwise coprime integers
+    not expressible as sums of divisibility antichains in {p^k * q^l}. Question 1
+    concerning the asymptotic density of non-representable integers remains open and
+    is not addressed.
+  authors:
+    - "Keito Takeyama"
+  license: "MIT"
+  responsible_maintainers:
+    - "Keito Takeyama"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "math.CO"
+  msc2020:
+    - "11B13"
+    - "11B83"
+    - "11A05"
+    - "11A25"
+
+sources:
+  - title: "Proof claim for Question 2 of Erdos Problem #1110"
+    authors:
+      - "Apiros3"
+    type: "web discussion"
+    location: "https://www.erdosproblems.com/forum/thread/1110/proof-claims"
+    relationship: "independently-proves"
+    note: >-
+      Independent August 2026 Question 2 proof claim using a different p^a + c q^M
+      construction; this formalization was derived independently via u_1 p^a + q^B
+      windows, q-adic antichain descent, and Euler-totient modular power-ratio density.
+  - title: "Erdos Problem #1110"
+    type: "web discussion"
+    location: "https://www.erdosproblems.com/1110"
+    relationship: "background"
+    contributors:
+      - name: "Thomas Bloom"
+        role: "editor"
+      - name: "Paul Erdos"
+        role: "problem-proposer"
+      - name: "Mordechai Lewin"
+        role: "problem-proposer"
+  - title: "d-complete sequences of integers"
+    authors:
+      - "Paul Erdos"
+      - "Mordechai Lewin"
+    type: "paper"
+    location: "Mathematics of Computation 65 (1996), 837-840"
+    relationship: "background"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures"
+    relationship: "adapts"
+    note: >-
+      Matches FormalConjectures.ErdosProblems.erdos_1110, Erdos246.Gamma, and
+      Erdos1110.Representable verbatim without importing formal-conjectures as a
+      Lean dependency.
+
+status:
+  scope: >-
+    Proves Question 2 (Erdos1110Solution.erdos_1110) unconditionally for all
+    coprime p > q >= 2 with (p, q) != (3, 2), including (5, 2), (9, 2), and (5, 3).
+    Question 1 (asymptotic density) remains open and is not formalized.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google Antigravity"
+      tool_setup: "AI-assisted proof development and Lean 4 formalization."
+      notes: "Checked with Lean 4 kernel and Lean.collectAxioms with zero sorry."
+  notes: "Independent mathematical proof search and Lean 4 formalization with AI assistance."
+
+fidelity:
+  divergences: "Question 1 (asymptotic density) of Erdos Problem #1110 is not addressed; Question 2 matches FormalConjectures verbatim."
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Keito Takeyama"
+  notes: "Verified via Lake build, Comparator, static forbidden-token scan, and Lean.collectAxioms."
+
+alignment:
+  namespace: "Erdos1110Solution"
+  statements:
+    - source: "FormalConjectures.ErdosProblems.erdos_1110 (Question 2)"
+      lean: "Erdos1110Solution.erdos_1110"
+      module: "Erdos1110Solution"
+      status: "proved"
+      note: "Exact match to FormalConjectures/ErdosProblems/1110.lean Question 2 statement."
+
+acknowledgements: "Mathlib4, google-deepmind/formal-conjectures (for the problem statement), and AI assistance via Google Antigravity."
